@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Gallery System (P11) — SWEG5107 Project Report</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm 15mm 13mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0; background: #ffffff; color: #1e293b;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 9.6pt; line-height: 1.41;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 190mm; margin: 0 auto; padding: 0; }
+  @media screen {
+    body { background: #eef2f7; padding: 24px 0 60px; }
+    main { background: #fff; padding: 18mm 16mm; box-shadow: 0 4px 24px rgba(15, 23, 42, .12); }
+  }
+
+  /* ---------- cover ---------- */
+  .cover { border-top: 7px solid #1d4ed8; padding: 16pt 0 0; margin-bottom: 12pt; }
+  .cover-uni { margin: 0; font-size: 12.5pt; font-weight: 700; color: #0f172a; line-height: 1.35; }
+  .cover-uni span { font-weight: 400; color: #475569; font-size: 10pt; }
+  .cover-course { margin: 36pt 0 0; font-size: 9pt; letter-spacing: .09em; text-transform: uppercase; color: #1d4ed8; font-weight: 700; }
+  h1.cover-title { font-size: 34pt; line-height: 1.05; border: none; margin: 5pt 0 4pt; padding: 0; break-before: avoid; page-break-before: avoid; color: #0f172a; letter-spacing: -.015em; }
+  .cover-subtitle { margin: 0 0 20pt; font-size: 11.5pt; color: #475569; max-width: 150mm; line-height: 1.4; }
+  table.cover-meta { width: 100%; margin: 0 0 16pt; font-size: 9.4pt; border-collapse: collapse; }
+  table.cover-meta th { width: 27mm; text-align: left; background: transparent; border: none; border-bottom: 0.6pt solid #dbe3ec; color: #475569; font-weight: 600; padding: 4.5pt 0; }
+  table.cover-meta td { border: none; border-bottom: 0.6pt solid #dbe3ec; padding: 4.5pt 0; color: #0f172a; }
+  .cover-note { font-size: 8.8pt; color: #475569; background: #f1f5f9; padding: 8pt 10pt; border-left: 3px solid #1d4ed8; margin: 0; text-align: left; }
+
+  /* ---------- headings ---------- */
+  h1 { font-size: 17pt; line-height: 1.2; color: #0f172a; border-bottom: 2px solid #1d4ed8; padding-bottom: 4pt; margin: 20pt 0 11pt; break-before: auto; break-after: avoid; }
+  .pagebreak { break-after: page; page-break-after: always; height: 0; margin: 0; padding: 0; }
+  h2 { font-size: 12.3pt; color: #1d4ed8; margin: 13pt 0 4.5pt; break-after: avoid; }
+  h3 { font-size: 10.4pt; color: #0f172a; margin: 10pt 0 2.5pt; break-after: avoid; }
+  p { margin: 0 0 5.5pt; text-align: justify; hyphens: auto; }
+  h2 + p, h3 + p { margin-top: 1pt; }
+  strong { color: #0f172a; }
+  hr { display: none; }
+  a { color: #1d4ed8; text-decoration: none; }
+
+  ul, ol { margin: 0 0 6pt; padding-left: 15pt; }
+  li { margin-bottom: 2.2pt; }
+  code { font-family: "Cascadia Mono", Consolas, "SFMono-Regular", monospace; font-size: 8.3pt; background: #f1f5f9; color: #0f172a; padding: 0.5pt 2.5pt; border-radius: 3px; word-break: break-word; }
+
+  /* ---------- tables ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 8.3pt; line-height: 1.32; margin: 3pt 0 9pt; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th { background: #e8f1fb; color: #0f172a; text-align: left; font-weight: 700; padding: 4pt 5pt; border-bottom: 1pt solid #94a3b8; vertical-align: bottom; }
+  td { padding: 3.4pt 5pt; border-bottom: 0.6pt solid #dbe3ec; vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  table code { font-size: 7.8pt; background: #eef2f7; }
+
+  /* ---------- figures ---------- */
+  figure { margin: 7pt 0 10pt; break-inside: avoid; page-break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; height: auto; }
+  figcaption { font-size: 8.4pt; color: #475569; margin-top: 4pt; text-align: left; line-height: 1.4; }
+  figcaption b { color: #0f172a; }
+  figure.figure-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; align-items: end; }
+  figure.figure-grid img { width: 100%; }
+
+  /* ---------- contents ---------- */
+  h2#contents { margin-top: 4pt; }
+  h2#contents + ol { font-size: 10pt; }
+  h2#contents + ol li { margin-bottom: 3pt; }
+  h1#references + ol { font-size: 8.9pt; line-height: 1.34; }
+</style>
+</head>
+<body>
+<main>
+<div class="cover"><p class="cover-uni">Addis Ababa Science and Technology University<br><span>Department of Software Engineering</span></p><p class="cover-course">SWEG5107 — Software Component Design · Group Project Report</p><h1 class="cover-title">Photo Gallery System</h1>
+<p class="cover-subtitle">Project P11 · Component-based photo gallery for exhibitions, weddings, friends, individual and group photos</p><table class="cover-meta">
+<tr><th>Team</th><td>[Member 1] · [Member 2] · [Member 3] · [Member 4] · [Member 5]</td></tr>
+<tr><th>Student IDs</th><td>[ID 1] · [ID 2] · [ID 3] · [ID 4] · [ID 5]</td></tr>
+<tr><th>Section</th><td>[Section]</td></tr>
+<tr><th>Instructor</th><td>[Instructor name]</td></tr>
+<tr><th>Repository</th><td>https://github.com/[GitHub organisation]/photo-gallery-system</td></tr>
+<tr><th>Submitted</th><td>18 December 2026</td></tr>
+</table><p class="cover-note">Deliverable 1 — project documentation. The repository contains the source code, the Compose file, the tests, the GitHub Actions workflow, the tool outputs and the presentation.</p></div><h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#1-project-and-scope">Project and scope</a></li>
+<li><a href="#2-tools-used-and-why">Tools used and why</a></li>
+<li><a href="#3-components-and-interfaces">Components and interfaces</a></li>
+<li><a href="#4-common-features">Common features</a></li>
+<li><a href="#5-how-the-section-5-requirements-are-met">How the Section 5 requirements are met</a></li>
+</ol>
+<p><a href="#references">References</a></p>
+<hr>
+<div class="pagebreak"></div><h1 id="1-project-and-scope">1. Project and scope</h1>
+<h2 id="11-the-problem">1.1 The problem</h2>
+<p>Photographers, event organisers and groups of friends accumulate large numbers of digital photos and need a simple way to publish them per occasion. Messaging apps waste storage and bandwidth, give no control over who can see an album, and produce no evidence of how many people viewed or downloaded the pictures.</p>
+<p>The Photo Gallery System (assignment option P11) is a component-based web application that solves this for five album purposes: <strong>exhibition, wedding, friends, individual and group</strong>. An owner creates an album, uploads photos, and the system generates web-sized versions automatically. The owner shares the album through a public listing, a private setting or an expiring link with a QR code, and receives notifications and a report of views, downloads and storage. Visitors can follow an album through its invitation link or public page and are notified in-app when a new photo is added. Accounts start on a <strong>Free tier</strong> (10 albums, up to 500 photos per album); a <strong>Premium subscription</strong>, paid through a mock or sandbox adapter only, removes both limits and is managed from the account page.</p>
+<h2 id="12-the-four-key-features-and-the-shared-features">1.2 The four key features and the shared features</h2>
+<table>
+<thead>
+<tr>
+<th>P11 key feature</th>
+<th>Delivered behaviour</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1. Upload by purpose with automatic thumbnails</strong></td>
+<td>Albums carry a purpose and visibility. Up to 10 images per request (JPEG, PNG, WebP, GIF, AVIF; ≤ 15 MB each) are validated, stored as originals, recorded as <code>PENDING</code> and processed asynchronously into a 480 px thumbnail and a 1280 px medium WebP. The grid only downloads the small variant.</td>
+</tr>
+<tr>
+<td><strong>2. Public, private, expiring links and QR codes</strong></td>
+<td>Albums are <code>PUBLIC</code> (listed publicly) or <code>PRIVATE</code> (owner and administrators). Share links add a token, optional expiry and revocation, a QR PNG and an optional e-mail invitation. Guests open <code>/s/&lt;token&gt;</code> without an account.</td>
+</tr>
+<tr>
+<td><strong>3. Notifications for photos, shares and comments</strong></td>
+<td>A separate notification component consumes domain events and writes an in-app inbox and e-mail: photos ready or failed, album shared, new guest comment, Premium payment receipt. When a photo becomes <code>READY</code>, every follower (except the owner) also receives an in-app <code>album.new_photo</code> notification that links to <code>/following</code>.</td>
+</tr>
+<tr>
+<td><strong>4. Gallery report: views, downloads and storage</strong></td>
+<td>Guest views and downloads are recorded as activity events. The report component aggregates them with album and photo facts, filters by date, purpose and album, and exports PDF and Excel.</td>
+</tr>
+<tr>
+<td><strong>5. Premium subscription, account page and limits</strong></td>
+<td>Each account has a <code>tier</code> (<code>FREE</code> default, <code>PREMIUM</code>) and <code>premiumSince</code>, shown in the account chip and on <code>/account</code> with usage. The 10-album and 500-photo-per-album limits return <code>402 PREMIUM_REQUIRED</code> pointing at <code>/account</code>; <code>/checkout/&lt;id&gt;</code> completes the mock/sandbox payment and upgrades the tier.</td>
+</tr>
+<tr>
+<td><strong>6. Following albums</strong></td>
+<td>Signed-in users follow public albums directly or private albums through an invitation link, see them on <code>/following</code> with a working view URL, and unfollow at any time.</td>
+</tr>
+<tr>
+<td><strong>Shared features</strong></td>
+<td>Notification, report management, payment (Premium subscription checkout, mock/sandbox only) and authentication with three roles are separate, reusable components with published interfaces.</td>
+</tr>
+</tbody></table>
+<p>Figure 1 shows the end-to-end business process: owner actions (blue), component behaviour (grey), guest actions (green) and administrator capabilities (amber). The administrator lane is independent of the owner flow, which lets the two roles be tested separately.</p>
+<h2 id="13-users-roles-and-permissions">1.3 Users, roles and permissions</h2>
+<p>The authentication component issues three roles. Guests are unauthenticated visitors who hold a public album link or share token.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th align="center">Guest</th>
+<th align="center"><code>VIEWER</code></th>
+<th align="center"><code>OWNER</code></th>
+<th align="center"><code>ADMIN</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Browse public albums and valid share links</td>
+<td align="center">yes</td>
+<td align="center">yes</td>
+<td align="center">yes</td>
+<td align="center">yes</td>
+</tr>
+<tr>
+<td>Comment on a public or shared album</td>
+<td align="center">yes</td>
+<td align="center">yes</td>
+<td align="center">yes</td>
+<td align="center">yes</td>
+</tr>
+<tr>
+<td>Create albums and upload photos</td>
+<td align="center">no</td>
+<td align="center">no</td>
+<td align="center">own albums (Free: 10 albums, 500 photos/album)</td>
+<td align="center">any album</td>
+</tr>
+<tr>
+<td>Create, revoke and QR-share links</td>
+<td align="center">no</td>
+<td align="center">no</td>
+<td align="center">own albums</td>
+<td align="center">any album</td>
+</tr>
+<tr>
+<td>Follow public albums or private albums through an invitation link</td>
+<td align="center">no</td>
+<td align="center">yes</td>
+<td align="center">yes</td>
+<td align="center">yes</td>
+</tr>
+<tr>
+<td>View <code>/account</code> and upgrade to Premium (mock/sandbox)</td>
+<td align="center">no</td>
+<td align="center">yes</td>
+<td align="center">yes</td>
+<td align="center">yes</td>
+</tr>
+<tr>
+<td>Read the gallery report</td>
+<td align="center">no</td>
+<td align="center">no</td>
+<td align="center">own albums</td>
+<td align="center">all albums</td>
+</tr>
+<tr>
+<td>List users and change roles</td>
+<td align="center">no</td>
+<td align="center">no</td>
+<td align="center">no</td>
+<td align="center">yes</td>
+</tr>
+<tr>
+<td>Delete any album or comment</td>
+<td align="center">no</td>
+<td align="center">no</td>
+<td align="center">own albums</td>
+<td align="center">any album</td>
+</tr>
+</tbody></table>
+<p>Self-service registration can only create <code>OWNER</code> or <code>VIEWER</code>; <code>ADMIN</code> is assigned by an existing administrator through <code>PATCH /users/{id}</code>. Ownership is enforced inside each component with a shared <code>canAccess</code> rule; administrator access is an explicit override, not a bypass of authentication.</p>
+<figure class="diagram">
+<img src="diagrams/workflow-1-business-process.svg" alt="Business process swimlane for publishing an album, guest interaction and reporting">
+<figcaption><b>Figure 1.</b> Workflow 1 — business process swimlane. The numbered path is the demo scenario: create album, upload, wait for thumbnails, share, guest comment, receive notifications, export the report.</figcaption>
+</figure><h2 id="14-scope-and-architecture">1.4 Scope and architecture</h2>
+<p><strong>In scope:</strong> the four key P11 features, a Premium subscription with Free-tier limits and an account page, following albums with new-photo notifications, the four shared components, a mock/sandbox payment provider, an administrator area, six OpenAPI contracts and one AsyncAPI contract, container images, a Compose stack, unit and integration tests, and CI. <strong>Out of scope (deliberately):</strong> AI face grouping, real payments and recurring billing, native mobile apps, video upload, real-time chat, multi-region deployment and bot detection. These are listed as limitations rather than half-implemented features, which keeps the project small in features and strong in technical quality as the assignment asks.</p>
+<p>The system is a TypeScript npm-workspaces monorepo with <strong>eight deployable applications</strong>: seven backend components and one Next.js web client. Each backend component is an Express service with its own port, Docker image and database tables that <strong>no other component writes to</strong>. Integration happens in two ways only: synchronous REST calls to published interfaces, and asynchronous domain events through a mediated event bus. The stack is Node.js 22 and strict TypeScript 5.7, Next.js 15/React 19, Express 4 with Zod 3, PostgreSQL 16 with Prisma 5, Redis 7 with BullMQ 5, and MinIO behind an S3-compatible port.</p>
+<figure class="diagram">
+<img src="diagrams/component-diagram.svg" alt="UML component diagram with provided and required interfaces">
+<figcaption><b>Figure 2.</b> UML component diagram. Balls are provided interfaces, sockets are required interfaces. The purple band is the reused event bus; the three amber boxes are reused adapters (object storage, e-mail, payment provider). The top row is the web client; the seven components below it are separate deployables.</figcaption>
+</figure><h2 id="15-team-responsibilities">1.5 Team responsibilities</h2>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Owned components</th>
+<th>Also responsible for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[Member 1]</td>
+<td>Auth, Payment</td>
+<td>Security review, common-feature sections of this report</td>
+</tr>
+<tr>
+<td>[Member 2]</td>
+<td>Album &amp; Sharing</td>
+<td>Sharing and QR demo, component and business-process diagrams</td>
+</tr>
+<tr>
+<td>[Member 3]</td>
+<td>Upload &amp; Storage Facade, Image Worker</td>
+<td>Object-storage adapter, containers and final verification</td>
+</tr>
+<tr>
+<td>[Member 4]</td>
+<td>Notification, Report Management</td>
+<td>Mail adapter, PDF/Excel exports, Colab analysis</td>
+</tr>
+<tr>
+<td>[Member 5]</td>
+<td>Web app, contracts, integration tests</td>
+<td>CI, tool outputs, slides and live demo</td>
+</tr>
+</tbody></table>
+<p>Every member owns at least one component and appears in the commit history of that component. Commit authors are rewritten to the real students before the repository is pushed (the README documents the command).</p>
+<hr>
+<h1 id="2-tools-used-and-why">2. Tools used and why</h1>
+<p>The assignment requires at least two tools from its list, with a short tool plan. The project uses <strong>five</strong>: GitHub, GitHub Actions, draw.io, Trello and Python/pandas/NumPy in Google Colab.</p>
+<h2 id="21-tool-plan">2.1 Tool plan</h2>
+<table>
+<thead>
+<tr>
+<th>Tool (assignment area)</th>
+<th>Why this tool</th>
+<th>Output in the submission</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>GitHub</strong> (repositories)</td>
+<td>One organisation and repository for the whole team; a monorepo keeps the contracts, services, web client and tests in step. Branch-per-feature and pull requests match the collaboration requirement.</td>
+<td>Repository, README with set-up steps, <code>.gitignore</code>, commit history, contract files.</td>
+</tr>
+<tr>
+<td><strong>GitHub Actions</strong> (repositories)</td>
+<td>Builds and tests on every push with the same npm commands a developer runs, needs no extra server, and starts PostgreSQL and Redis as service containers.</td>
+<td><code>.github/workflows/ci.yml</code> with <code>quality</code>, <code>integration</code> and <code>docker</code> jobs; pipeline diagram in <code>docs/diagrams/</code>.</td>
+</tr>
+<tr>
+<td><strong>draw.io / diagrams.net</strong>, in place of Microsoft Visio (design)</td>
+<td>Visio is proprietary and unavailable. draw.io is free, runs in browser and desktop, and stores editable XML. The four required workflows plus two UML diagrams are produced.</td>
+<td>Six diagrams, each with an editable <code>.drawio</code>, SVG and 2× PNG.</td>
+</tr>
+<tr>
+<td><strong>Python with pandas / NumPy in Google Colab</strong> (data analysis)</td>
+<td>P11&#39;s dashboard is &quot;album views, downloads and storage by album type&quot;, a tabular analysis. pandas performs joins and group-bys, NumPy supplies percentiles, and matplotlib renders four charts in a re-runnable notebook.</td>
+<td><code>docs/tools/colab/Gallery_Report_Analysis.ipynb</code> (executed), dataset and aggregate CSVs, four PNG charts, generator <code>scripts/data.mjs</code>.</td>
+</tr>
+<tr>
+<td><strong>Trello</strong> (collaboration)</td>
+<td>A visual board fits a five-person team. Three sprints, four lists and one owner per card run the project, and the board doubles as a meeting record.</td>
+<td><code>docs/tools/trello/board.html</code>, <code>board.json</code>, <code>board.csv</code>; 35 cards, 33 done, 212/220 checklist items at export.</td>
+</tr>
+</tbody></table>
+<h2 id="22-tools-considered-and-not-chosen">2.2 Tools considered and not chosen</h2>
+<p>Jira was not chosen because Trello&#39;s four lists cover the same planning need without workflow configuration; Visio was unavailable, so draw.io provides the same four workflow types with editable sources. Power BI would need Windows licences and a desktop client, while Colab reproduces the same visuals. A separate Figma prototype would duplicate work the live Next.js application already demonstrates. Google Cloud Storage/BigQuery was unnecessary for a 3,290-row dataset that fits in CSV.</p>
+<h2 id="23-design-artefacts">2.3 Design artefacts</h2>
+<p>All six diagrams are generated by <code>npm run diagrams</code> from <code>scripts/diagrams/</code>. The same coordinates produce the SVG used in this report, the <code>.drawio</code> file that opens in diagrams.net, and a 2× PNG for Word or PowerPoint. The sources are <code>workflow-1-business-process</code>, <code>component-diagram</code>, <code>workflow-2-component-interaction</code>, <code>workflow-3-data-flow</code>, <code>workflow-4-deployment-cicd</code> and <code>deployment-diagram</code>, all under <code>docs/diagrams/</code>. Regenerating them is one command, so a design change never leaves the report and the editable file out of step.</p>
+<h2 id="24-data-analysis-with-python-in-colab">2.4 Data analysis with Python in Colab</h2>
+<p>The analysis uses a <strong>synthetic dataset</strong> generated by <code>scripts/data.mjs</code> with seed 42: six albums across the five purposes, 176 photos and 3,290 activity events over 60 days. Columns mirror the live Prisma models and the <code>ActivityEvent</code> rows, so the notebook analyses the same shapes the system produces. No personal photos, accounts or people are involved.</p>
+<p>The executed notebook checks unique IDs, foreign keys, photo counts and events on failed photos, merges events to albums and photos, and produces four charts: activity by day, activity by purpose, storage by purpose, and most-viewed albums. Key results:</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Views / downloads</td>
+<td>2,704 / 586 (21.7% download rate)</td>
+</tr>
+<tr>
+<td>Busiest day</td>
+<td>18 October 2026, 77 views (median 44/day)</td>
+</tr>
+<tr>
+<td>Most-viewed album</td>
+<td>&quot;Meron &amp; Daniel Wedding&quot;, 970 views, 23.7% downloaded</td>
+</tr>
+<tr>
+<td>Most active purpose</td>
+<td>exhibition, 1,006 views across two albums</td>
+</tr>
+<tr>
+<td>Storage (ready originals)</td>
+<td>662.2 MB; exhibition 222 MB (34%), wedding 178.7 MB (27%)</td>
+</tr>
+<tr>
+<td>Photo sizes</td>
+<td>173 ready photos, 3.8 MB average, which justifies the 480 px and 1280 px variants</td>
+</tr>
+</tbody></table>
+<figure class="figure-grid">
+<div><img src="tools/colab/figures/views-and-downloads-by-day.png" alt="Views and downloads by day"><figcaption><b>Figure 3a.</b> Daily views and downloads over the 60-day window.</figcaption></div>
+<div><img src="tools/colab/figures/activity-by-purpose.png" alt="Activity by album purpose"><figcaption><b>Figure 3b.</b> Views and downloads per album purpose.</figcaption></div>
+</figure><p>The notebook, the aggregate CSVs and the other two charts are committed with the repository, and the README links to them. The analysis informs two design decisions: the report filters match the group-bys owners need, and thumbnails are mandatory because originals average 3.8 MB.</p>
+<h2 id="25-collaboration">2.5 Collaboration</h2>
+<p>The Trello board has three sprints: Sprint 1 foundation (7/7 cards done), Sprint 2 components (11/11), and Sprint 3 quality and delivery (15/17 done at export, with rehearsal and the GitHub push remaining). Cards carry an owner, sprint, due date, component label and checklist; meeting cards record each review. Git follows the same plan: one logical commit per step (scaffold; contracts and common package; each service; web app; tests and CI; documentation; tool outputs; presentation).</p>
+<hr>
+<h1 id="3-components-and-interfaces">3. Components and interfaces</h1>
+<h2 id="31-interface-conventions">3.1 Interface conventions</h2>
+<p>Each component publishes one or more <strong>named interfaces</strong>. A provided interface is a REST resource group (OpenAPI) or, for the worker, a consumed event channel (AsyncAPI); a required interface is another component&#39;s published interface. Names are stable and appear in the component diagram, this report and the code comments:</p>
+<p><code>IAuth</code>, <code>IUserDir</code>, <code>IAlbums</code>, <code>IAlbumFacts</code>, <code>IUploads</code>, <code>IPhotoFacts</code>, <code>INotifications</code>, <code>IReports</code>, <code>IPayments</code>, <code>IEventBus</code>, <code>IObjectStore</code>, <code>IEmail</code>, <code>IPayProvider</code>.</p>
+<p>Rules that apply to every interface:</p>
+<ul>
+<li>JSON over HTTP; errors use one envelope <code>{ error: { code, message, details? } }</code>.</li>
+<li>User-facing routes require <code>Authorization: Bearer &lt;JWT&gt;</code>; guests may call public album and share routes through <code>optionalAuth</code>.</li>
+<li>Routes under <code>/internal/*</code> are for other components only: they require <code>x-internal-key: $INTERNAL_API_KEY</code> and are excluded from the browser client.</li>
+<li>Request bodies, responses and event payloads are typed once in <code>packages/contracts</code> and described in OpenAPI/AsyncAPI. The integration suite validates live responses against those schemas.</li>
+<li>A component owns its tables. <code>IAlbumFacts</code> and <code>IPhotoFacts</code> exist so that other components never read <code>Album</code> or <code>Photo</code> rows directly.</li>
+</ul>
+<h2 id="32-component-catalogue">3.2 Component catalogue</h2>
+<table>
+<thead>
+<tr>
+<th>Component (port)</th>
+<th>Responsibility and owned table</th>
+<th>Provides</th>
+<th>Requires</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Auth</strong> (<code>:4010</code>)</td>
+<td>Registers and authenticates users, issues and verifies sessions, exposes the user directory, changes roles, owns each account&#39;s <code>tier</code> (<code>FREE</code>/<code>PREMIUM</code>) and <code>premiumSince</code>, and applies tier upgrades for the payment component. Owns <code>User</code>.</td>
+<td><code>IAuth</code> (<code>/auth/*</code>, <code>/users</code>), <code>IUserDir</code> (<code>/internal/users/*</code>, including <code>PATCH /internal/users/{id}/tier</code>)</td>
+<td>PostgreSQL only; root of the dependency graph</td>
+</tr>
+<tr>
+<td><strong>Album &amp; Sharing</strong> (<code>:4011</code>)</td>
+<td>Album lifecycle, share links, guest comments and album following; authority on album metadata, visibility, the Free 10-album cap and follower lists. Owns <code>Album</code>, <code>ShareLink</code>, <code>Comment</code>, <code>AlbumFollow</code>.</td>
+<td><code>IAlbums</code> (<code>/albums/*</code> including <code>/albums/following</code>, <code>/albums/usage</code>, <code>/albums/{id}/follow</code>, public listing, QR PNG, comments), <code>IAlbumFacts</code> (<code>/internal/albums/*</code>, including followers and owner tier)</td>
+<td><code>IPhotoFacts</code>, <code>IUserDir</code>, <code>IEventBus</code></td>
+</tr>
+<tr>
+<td><strong>Upload &amp; Storage Facade</strong> (<code>:4012</code>)</td>
+<td>Accepts photo bytes, validates them, enforces the Free 500-photo-per-album cap using the owner tier, stores originals through the storage port, keeps photo metadata and serves files by capability key. Owns <code>Photo</code>.</td>
+<td><code>IUploads</code> (<code>POST /albums/{id}/photos</code>, <code>DELETE /photos/{id}</code>, <code>GET /files/{key}</code>), <code>IPhotoFacts</code></td>
+<td><code>IAlbumFacts</code> (ownership and owner tier), <code>IObjectStore</code>, <code>IEventBus</code></td>
+</tr>
+<tr>
+<td><strong>Image Worker</strong> (<code>:4013</code>)</td>
+<td>Turns an uploaded original into a 480 px thumbnail and a 1280 px medium WebP without blocking the upload. Owns no table.</td>
+<td>Consumer of <code>IPhotoJobs</code> (<code>gallery.photo.uploaded</code>); publishes <code>gallery.photo.processed</code>; <code>GET /health</code></td>
+<td><code>IPhotoFacts</code>, <code>IObjectStore</code>, <code>IEventBus</code></td>
+</tr>
+<tr>
+<td><strong>Notification</strong> (<code>:4014</code>)</td>
+<td>Converts domain events into a per-user in-app inbox and, when an address is known, an e-mail; fans <code>photo.processed</code> out to album followers. Owns <code>Notification</code>.</td>
+<td><code>INotifications</code> (<code>/notifications/*</code>)</td>
+<td><code>IEventBus</code>, <code>IEmail</code>, <code>IAlbumFacts</code> (album title and followers)</td>
+</tr>
+<tr>
+<td><strong>Report Management</strong> (<code>:4015</code>)</td>
+<td>Records views and downloads, produces the filtered gallery report and PDF/Excel exports. Owns <code>ActivityEvent</code>.</td>
+<td><code>IReports</code> (<code>POST /events</code>, <code>/reports/gallery</code>, <code>/reports/gallery/export</code>, <code>/reports/gallery/options</code>)</td>
+<td><code>IAlbumFacts</code>, <code>IPhotoFacts</code></td>
+</tr>
+<tr>
+<td><strong>Payment Adapter</strong> (<code>:4016</code>)</td>
+<td>Publishes the Premium plan price and limits, records subscription payments and delegates checkout to a provider behind a port; upgrades the account tier on success. Owns <code>Payment</code>.</td>
+<td><code>IPayments</code> (<code>/payments/plan</code>, <code>/payments</code>, <code>/payments/{id}</code>, <code>/payments/{id}/confirm</code>)</td>
+<td><code>IUserDir</code> (account and tier upgrade), <code>IPayProvider</code>, <code>IEventBus</code></td>
+</tr>
+<tr>
+<td><strong>Web Application</strong> (<code>:3000</code>)</td>
+<td>Owner, follower, guest and administrator UI, including <code>/account</code>, <code>/following</code>, invitation-link entry and <code>/checkout/&lt;id&gt;</code>. Holds the JWT in <code>localStorage</code> and calls the public interfaces directly. Owns no data.</td>
+<td>No API; a component in the deployment view</td>
+<td><code>IAuth</code>, <code>IAlbums</code>, <code>IUploads</code>, <code>INotifications</code>, <code>IReports</code>, <code>IPayments</code></td>
+</tr>
+</tbody></table>
+<p>The catalogue is deliberately compact; every route, schema and error code is in the six OpenAPI files, and the full consumer/provider matrix is in the README. Two design rules are worth stating. First, the web client is thin: the same interfaces serve it, the integration tests and any future client. Second, the worker has no table and no synchronous API beyond health, so its only contract is the two event channels it consumes and publishes.</p>
+<h2 id="33-events">3.3 Events</h2>
+<p>Events use an envelope with <code>id</code>, <code>type</code>, <code>version: 1</code>, <code>occurredAt</code> and a typed payload. <code>packages/contracts</code> defines the payloads; <code>packages/common/src/events.ts</code> holds the routing table and the BullMQ implementation.</p>
+<table>
+<thead>
+<tr>
+<th>Channel (all prefixed <code>gallery.</code>)</th>
+<th>Producer</th>
+<th>Consumers</th>
+<th>Payload (essential fields)</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>photo.uploaded</code></td>
+<td>Upload</td>
+<td>Image worker</td>
+<td><code>photoId</code>, <code>albumId</code>, <code>ownerId</code>, <code>storageKey</code>, <code>originalName</code>, <code>mimeType</code></td>
+<td>decode, resize, write variants, mark <code>READY</code></td>
+</tr>
+<tr>
+<td><code>photo.processed</code></td>
+<td>Worker</td>
+<td>Notification</td>
+<td><code>photoId</code>, <code>albumId</code>, <code>ownerId</code>, <code>status</code>, <code>width</code>, <code>height</code></td>
+<td>&quot;photos ready&quot; or &quot;processing failed&quot; to the owner; on <code>READY</code>, <code>album.new_photo</code> to every follower except the owner</td>
+</tr>
+<tr>
+<td><code>album.shared</code></td>
+<td>Album</td>
+<td>Notification</td>
+<td><code>albumId</code>, <code>ownerId</code>, <code>recipientEmail?</code>, <code>token</code>, <code>expiresAt?</code></td>
+<td>notify owner; e-mail the recipient if given</td>
+</tr>
+<tr>
+<td><code>comment.created</code></td>
+<td>Album</td>
+<td>Notification</td>
+<td><code>albumId</code>, <code>ownerId</code>, <code>authorName</code>, <code>body</code></td>
+<td>notify the album owner</td>
+</tr>
+<tr>
+<td><code>payment.succeeded</code></td>
+<td>Payment</td>
+<td>Notification</td>
+<td><code>paymentId</code>, <code>userId</code>, <code>plan</code>, <code>amountCents</code>, <code>currency</code></td>
+<td>Premium receipt to the subscriber</td>
+</tr>
+</tbody></table>
+<p>The upload → thumbnail → notification scenario is shown in the workflow-2 diagram (<code>docs/diagrams/workflow-2-component-interaction.svg</code>, <code>.drawio</code> and PNG). It makes the synchronous/asynchronous boundary explicit: the upload returns 201 with <code>PENDING</code> before any thumbnail exists, and the browser later receives the thumbnail URL. The same sequence names the HTTP calls and queue names used by the integration tests.</p>
+<h2 id="34-contracts-in-the-repository">3.4 Contracts in the repository</h2>
+<p>The repository publishes <strong>six OpenAPI 3.0.3</strong> documents (Auth 10 paths, Album 19, Upload 7, Notification 6, Report 5, Payment 5 — 52 paths in total) and <strong>one AsyncAPI 2.6.0</strong> document (5 channels, 2 queues, 5 messages). Shared schemas cover DTOs, the error envelope (including the <code>402 PREMIUM_REQUIRED</code> details), roles and pagination. <code>npm run validate:contracts</code> parses all seven files, resolves every <code>$ref</code> and checks required fields; the last run reported <strong>6 OpenAPI + 1 AsyncAPI valid, 252 internal references resolved</strong>. The integration suite goes further and validates each live response against the OpenAPI schema for the route that produced it, including error responses, so a contract cannot drift from the implementation silently.</p>
+<hr>
+<h1 id="4-common-features">4. Common features</h1>
+<p>The four shared features are separate components with their own interfaces, tables and tests. This section describes the behaviour every project must include and points to the evidence.</p>
+<h2 id="41-notification-component">4.1 Notification component</h2>
+<p>The notification component subscribes to the mediated event bus with its own queue, <code>gallery.queue.notification</code>. <code>CONSUMERS</code> and <code>ROUTING</code> in <code>packages/common/src/events.ts</code> make the subscription explicit: <code>photo.processed</code>, <code>album.shared</code>, <code>comment.created</code> and <code>payment.succeeded</code> route to the notification queue, while <code>photo.uploaded</code> routes to the image queue. Publishing uses a deterministic job id per queue (<code>&lt;event id&gt;::&lt;consumer&gt;</code>), so a retried publish does not duplicate a job.</p>
+<p>Each event is rendered by a pure template in <code>services/notification/src/messages.ts</code> into an in-app row (type, title, body, metadata, <code>readAt = null</code>) and, when an e-mail address is known, into an e-mail. The inbox is served by <code>INotifications</code>: unread count, paged list, per-notification read and read-all. <code>MAIL_TRANSPORT</code> selects <code>console</code> for tests or <code>smtp</code> for MailHog (<code>:8025</code>) in Compose. A share invitation to a person without an account becomes an e-mail-only notification keyed by address, which is why <code>userId</code> is optional.</p>
+<p><strong>Follow notifications.</strong> When a <code>photo.processed</code> event carries <code>status: READY</code>, the handler asks <code>IAlbumFacts</code> for <code>GET /internal/albums/{id}/followers</code> and writes an in-app-only <code>album.new_photo</code> row (<code>email: null</code>, metadata <code>{ albumId, albumTitle, photoId, follow: true }</code>) for every follower except the owner. The owner still receives the normal <code>photo.ready</code> row. The web inbox turns <code>album.new_photo</code> into a link to <code>/following</code>, where the follower can reopen the album using the stored invitation token for private albums. No follower e-mails are sent, so an album owner&#39;s follower list is never exposed to other users.</p>
+<p><strong>Templates covered:</strong> <code>photo.ready</code>, <code>photo.failed</code>, <code>album.shared</code> (owner and recipient), <code>comment.created</code>, <code>payment.succeeded</code> (Premium receipt) and <code>album.new_photo</code> (follower). The photo templates resolve the album title through <code>IAlbumFacts</code>, so the album component never pushes notification content itself. <strong>Evidence:</strong> 12 unit tests on templates, integration tests for owner/admin notifications after upload, follower notification on a new photo in a followed private album, and the notification page in the demo.</p>
+<h2 id="42-report-management-component">4.2 Report management component</h2>
+<p>The web client posts a <code>VIEW</code> event when a public album page is opened and a <code>DOWNLOAD</code> event when a file is saved. <code>POST /events</code> returns <strong>202 Accepted</strong>: recording must not slow the guest experience, and the write is a single insert into <code>ActivityEvent</code>. The type is validated against <code>VIEW</code>/<code>DOWNLOAD</code>, and the album is checked through <code>IAlbumFacts</code> before the row is stored.</p>
+<p><code>GET /reports/gallery</code> accepts <code>from</code>, <code>to</code>, <code>purpose</code> and <code>albumId</code>. The component loads its own events, asks album for matching album facts and upload for photo counts and storage bytes, then aggregates totals, by album, by purpose and by day. Filters are validated before any lookup (<code>from &gt; to</code> → 400), and an unknown album id → 404. <code>GET /reports/gallery/options</code> returns the albums and purposes available to the current user so the UI can build the filters without guessing. The <code>/reports</code> page shows the filter bar, four totals, per-album rows and two export buttons; administrators see every owner&#39;s albums, owners see their own.</p>
+<p><code>GET /reports/gallery/export?format=pdf|xlsx</code> renders the same filtered report with pdfkit or ExcelJS. The PDF is a print-ready summary with the filter line, totals and per-album table; the workbook contains the summary and one row per album. Both are generated in memory and streamed with a filename, so no temporary files need cleaning up. <strong>Evidence:</strong> 12 unit tests for filtering and aggregation, integration checks for the JSON report, both exports and the 400/404 rules.</p>
+<h2 id="43-payment-integration-optional-for-p11">4.3 Payment integration (optional for P11)</h2>
+<p>P11 lists payment as optional (originally photo prints); the project uses the payment component for the <strong>Premium subscription</strong> instead, which gives the Free-tier limits a real upgrade path and exercises a second replaceable adapter and a second event consumer. It is a <strong>sandbox/mock only</strong> component; no real money moves and no card data is collected.</p>
+<p><code>GET /payments/plan</code> is public and returns <code>{ plan: &#39;PREMIUM&#39;, priceCents, currency, limits: { freeAlbums: 10, freePhotosPerAlbum: 500 } }</code>, all read from server-side environment variables (<code>PREMIUM_PRICE_CENTS</code>, <code>PREMIUM_PRICE_CURRENCY</code>, <code>FREE_ALBUM_LIMIT</code>, <code>FREE_PHOTOS_PER_ALBUM</code>). A signed-in owner on the Free tier opens <code>/account</code>, sees usage from <code>GET /albums/usage</code> and starts an upgrade. <code>POST /payments</code> (body <code>{ plan: &#39;PREMIUM&#39; }</code> or empty, defaulting to Premium) checks the account through <code>IUserDir</code>, refuses with <strong>409 Conflict</strong> if it is already Premium, records the amount from configuration and asks the configured provider for a checkout URL. The payment is stored as <code>PENDING</code>, and the browser is sent to <code>/checkout/&lt;paymentId&gt;</code> on the web app.</p>
+<p><code>POST /payments/{id}/confirm</code> is idempotent: a <code>PENDING</code> payment is confirmed with the provider, the payment component first calls <code>PATCH /internal/users/{ownerId}/tier</code> to set <code>PREMIUM</code> and <code>premiumSince</code> in the auth component, marks the payment <code>SUCCEEDED</code> with <code>paidAt</code>, and publishes <code>gallery.payment.succeeded</code> with <code>{ paymentId, userId, plan, amountCents, currency }</code>. A repeated confirm returns the same <code>SUCCEEDED</code> payment without charging again or re-upgrading. The notification component turns the event into a &quot;Premium plan active&quot; in-app receipt; <code>GET /payments</code> and <code>GET /payments/{id}</code> expose only the caller&#39;s own payments (another user&#39;s id returns 403).</p>
+<p><code>PAYMENT_PROVIDER=mock</code> (default) returns a local checkout URL and confirms immediately, so the demo and tests need no network. <code>PAYMENT_PROVIDER=chapa</code> uses the Chapa sandbox with <code>CHAPA_SECRET_KEY</code>; the adapter maps the provider response into the same <code>PaymentDto</code>, so the rest of the system is unchanged. Five unit tests cover the plan/pricing rules, and the integration suite exercises the mock checkout, confirmation, 409 duplicate purchase, receipt notification and the upgrade of <code>GET /auth/me</code> to <code>PREMIUM</code>.</p>
+<p>The matching limit rules live in <code>packages/common/src/limits.ts</code> and are shared by the album and upload components: <code>canCreateAlbum(tier, ownedAlbums)</code> decides whether <code>POST /albums</code> may create another album (10 on Free), and <code>canUploadPhotos(tier, existingPhotos, incomingFiles)</code> decides whether a batch can be accepted (500 on Free). Both reject with HTTP <strong>402 <code>PREMIUM_REQUIRED</code></strong> and <code>details: { resource, limit, tier: &#39;FREE&#39;, upgrade: &#39;/account&#39; }</code>; the upload component rejects the whole batch before storing any object, and the web UI renders an explicit &quot;Upgrade to Premium&quot; link to <code>/account</code>.</p>
+<h2 id="44-authentication-and-roles">4.4 Authentication and roles</h2>
+<p><code>POST /auth/register</code> accepts an e-mail, display name and password (minimum length enforced by Zod) and hashes the password with bcrypt; self-service registration can only create <code>OWNER</code> or <code>VIEWER</code>, never <code>ADMIN</code>. <code>POST /auth/login</code> verifies the hash and returns <code>{ token, user }</code>; <code>GET /auth/me</code> returns the current user, including <code>tier</code> (<code>FREE</code> by default) and <code>premiumSince</code>; <code>GET /auth/optional</code> lets a public album page personalise itself without failing for guests. <code>GET /users</code> and <code>PATCH /users/{id}</code> are administrator-only. <code>PATCH /internal/users/{id}/tier</code> is the service-to-service route the payment component calls after a confirmed Premium purchase; it requires <code>x-internal-key</code> and is the only way a tier changes in normal operation. JWTs are signed with HS256 using <code>JWT_SECRET</code>, expire after <code>JWT_EXPIRES_IN</code> (7 days by default) and carry <code>sub</code>, <code>email</code> and <code>role</code>. Every component verifies the token locally with <code>requireAuth</code>, so there is no session table and no per-request call to auth. <code>optionalAuth</code> attaches the user when a token is present and continues anonymously otherwise, which is how guests comment through a share token.</p>
+<p>The roles are <code>ADMIN</code>, <code>OWNER</code> and <code>VIEWER</code>. Role checks are guards (<code>requireRole</code>) plus ownership checks inside the component that owns the resource. Upload asks <code>IAlbumFacts</code> whether the caller owns the album and which tier the owner has before accepting bytes; album creation asks <code>IUserDir</code> for the caller&#39;s tier and counts owned albums; report scopes the query to the caller&#39;s albums unless the role is <code>ADMIN</code>; the web <code>/admin</code> page is shown only to administrators. Authentication is isolated in one component, so the rest of the system does not repeat password or hashing logic, and <code>IUserDir</code> lets other components resolve a user id without exposing hashes. The account chip in the web header (name + <code>FREE</code>/<code>PREMIUM</code>) links to <code>/account</code>, which shows the plan, usage, limits and upgrade button.</p>
+<p><strong>Trade-offs.</strong> The shared secret means any holder can mint a token. For a course deployment this is acceptable and documented; production would use asymmetric signing or an identity provider. The web client stores the token in <code>localStorage</code>, which keeps the demo simple but is documented as a hardening point (httpOnly cookie plus CSRF in production). A subscription has no expiry or renewal in this prototype: <code>tier</code> stays <code>PREMIUM</code> once set.</p>
+<h2 id="45-shared-feature-checklist">4.5 Shared-feature checklist</h2>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Component</th>
+<th>Interface</th>
+<th>Demo</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Notification by events (in-app and e-mail, follower new-photo alerts)</td>
+<td>Notification</td>
+<td><code>INotifications</code> (5 event channels consumed)</td>
+<td>upload, share, comment, pay → inbox; follow → new photo notification</td>
+</tr>
+<tr>
+<td>Report with filters and PDF/Excel export</td>
+<td>Report Management</td>
+<td><code>IReports</code></td>
+<td><code>/reports</code> → filter → PDF/XLSX</td>
+</tr>
+<tr>
+<td>Payment adapter with sandbox/mock</td>
+<td>Payment Adapter</td>
+<td><code>IPayments</code> (<code>plan</code>, <code>payment.succeeded</code>)</td>
+<td><code>/account</code> → <code>/checkout/&lt;id&gt;</code> → confirm → tier <code>PREMIUM</code></td>
+</tr>
+<tr>
+<td>Authentication with three roles and subscription tier</td>
+<td>Auth</td>
+<td><code>IAuth</code>, <code>IUserDir</code> (incl. tier update)</td>
+<td>owner vs viewer vs admin; Free limits vs Premium</td>
+</tr>
+<tr>
+<td>Following and invitation-link access</td>
+<td>Album &amp; Sharing</td>
+<td><code>IAlbums</code> (follow, following, usage)</td>
+<td>invite link → follow → <code>/following</code> → unfollow</td>
+</tr>
+</tbody></table>
+<hr>
+<h1 id="5-how-the-section-5-requirements-are-met">5. How the Section 5 requirements are met</h1>
+<h2 id="51-at-least-five-components-with-responsibilities-and-interfaces">5.1 At least five components with responsibilities and interfaces</h2>
+<p>The system has <strong>eight deployable applications</strong>: seven backend components with clear responsibilities and provided/required interfaces (Section 3.2), plus the web client. The reused components (event bus, object storage, e-mail adapter, payment provider) appear in Figure 2 and are evaluated in 5.4. Every backend component owns at least one table or, for the worker, no table and one asynchronous responsibility; each has its own image and port (4010–4016, plus 3000), so the boundaries are deployment boundaries and not just folders.</p>
+<h2 id="52-uml-component-diagram-with-ball-and-socket-notation">5.2 UML component diagram with ball-and-socket notation</h2>
+<p>Figure 2 is the complete component diagram. A ball is a provided interface, a socket a required interface, and the ball-in-socket pairs name the interface. The shared platform note states that the database is shared as infrastructure but each table has one owner, and all cross-component data travels through the interfaces above. The diagram is generated from <code>scripts/diagrams/component.mjs</code> and exists as SVG, <code>.drawio</code> and PNG.</p>
+<h2 id="53-interface-contracts-with-a-standard-notation">5.3 Interface contracts with a standard notation</h2>
+<p>All six REST components have an <strong>OpenAPI 3.0.3</strong> document with shared schemas for DTOs, errors, roles and pagination; all asynchronous interaction is in one <strong>AsyncAPI 2.6.0</strong> document with five channels, five message types and two Redis/BullMQ queues. The TypeScript DTOs in <code>packages/contracts</code> are the single source of truth for the services, web client and tests. Enforcement has three layers:</p>
+<ol>
+<li><code>npm run validate:contracts</code> parses the YAML, resolves every reference (252 on the last run) and fails on a broken <code>$ref</code> or missing required field.</li>
+<li>The integration suite validates every live response against the schema of the route that produced it (<code>tests/integration/contract.ts</code>), including 401/403/402/409/404 responses.</li>
+<li>The AsyncAPI file is checked against the routing table: channels, payload types and consumers must match <code>EVENT_CHANNELS</code> and <code>ROUTING</code>.</li>
+</ol>
+<p>A renamed field or removed property therefore breaks the build instead of silently drifting from the documents.</p>
+<h2 id="54-reuse-and-justification-chapter-5-criteria">5.4 Reuse and justification (Chapter 5 criteria)</h2>
+<p>The project integrates existing components and libraries rather than re-implementing them, evaluated with the Chapter 5 criteria: <strong>functional fit, quality attributes, licensing and cost, maturity and community, integration effort, and replaceability</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Reused component</th>
+<th>Role</th>
+<th>Evaluation and justification</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>sharp / libvips</strong></td>
+<td>Decode, resize, WebP encode in the worker</td>
+<td>Exact functional fit (EXIF rotation, many formats, 480/1280 variants), much faster than pure-JS decoders when ten photos arrive at once. Apache-2.0, very active, native Linux prebuilds. Wrapped in <code>processor.ts</code>, so an image API can replace it.</td>
+</tr>
+<tr>
+<td><strong>MinIO (S3 API)</strong></td>
+<td>Object storage behind <code>IObjectStore</code></td>
+<td>Keeps binaries out of PostgreSQL and gives a standard API. The same adapter works with AWS S3 by changing <code>S3_ENDPOINT</code>; self-hosting costs nothing. The SDK is mature and path-style access is one flag.</td>
+</tr>
+<tr>
+<td><strong>Redis 7 + BullMQ</strong></td>
+<td>Mediated event bus and per-consumer queues</td>
+<td>Durable queues, three attempts with exponential backoff, delayed jobs and independent consumer rates with a small footprint. It is a job queue, not a full broker: topic fan-out uses an explicit routing table, enough for two consumers and documented as a trade-off. RabbitMQ or Kafka would replace <code>publishEvent</code>/<code>createConsumer</code> without touching component code.</td>
+</tr>
+<tr>
+<td><strong>Express, Zod, Prisma</strong></td>
+<td>HTTP layer, validation, persistence</td>
+<td>Minimal and well understood; Zod schemas are reused by unit tests, and Prisma provides typed queries and reviewable migrations. Prisma is confined to <code>packages/db</code>.</td>
+</tr>
+<tr>
+<td><strong>pdfkit, ExcelJS</strong></td>
+<td>PDF and Excel exports</td>
+<td>Direct control over layout and cell types, no headless browser for PDFs, permissive licences. Wrapped in <code>export.ts</code> so the format can change without touching aggregation.</td>
+</tr>
+<tr>
+<td><strong>qrcode, bcryptjs, jsonwebtoken, Nodemailer, multer, Next.js</strong></td>
+<td>QR PNG, hashing, JWT, SMTP, multipart parsing, web UI</td>
+<td>Each is the de-facto library for its task, small, and hidden behind a thin adapter. Re-implementing hashing or JWT would be a security risk, not a learning gain.</td>
+</tr>
+</tbody></table>
+<p>Reuse reduces risk for commodity, security-sensitive or format-heavy work and keeps effort on component design, contracts and integration. The cost is dependency management and a few documented mismatches (BullMQ&#39;s routing model, the MinIO image), both accepted with a mitigation.</p>
+<h2 id="55-composition-style-and-integration-pattern">5.5 Composition style and integration pattern</h2>
+<p><strong>Composition style: hierarchical plus event-driven.</strong> Read paths are hierarchical: the web calls one component, which may call another through a fact interface to assemble a response (album detail asks upload for photo summaries; the report asks album and upload for facts). Write side effects are event-driven: upload, album and payment publish domain events and do not know who consumes them.</p>
+<p><strong>Integration pattern: mediated, loose coupling for events; direct synchronous calls only for queries that must answer the current request.</strong> Producers publish to a channel, <code>ROUTING</code> decides which consumer queues receive it, and consumers subscribe to their own queue. A producer never holds a reference to a consumer, so adding a third consumer (for example an audit service) is a routing-table change, not a producer change.</p>
+<table>
+<thead>
+<tr>
+<th>Interaction</th>
+<th>Mechanism</th>
+<th>Coupling</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Browser → components</td>
+<td>REST/JSON with JWT</td>
+<td>Contract coupling only (OpenAPI)</td>
+</tr>
+<tr>
+<td>Component → component reads</td>
+<td>REST through <code>/internal/*</code> fact interfaces</td>
+<td>Interface coupling; no shared tables</td>
+</tr>
+<tr>
+<td>Component → consumer side effects</td>
+<td>Domain events through BullMQ</td>
+<td>Loose: producer knows a channel name, not a consumer</td>
+</tr>
+<tr>
+<td>Component → infrastructure</td>
+<td>Ports (<code>IObjectStore</code>, <code>IEmail</code>, <code>IPayProvider</code>)</td>
+<td>Replaceable adapters</td>
+</tr>
+<tr>
+<td>Data ownership</td>
+<td>One component per table</td>
+<td>No cross-component SQL</td>
+</tr>
+</tbody></table>
+<p><strong>Failure handling.</strong> Publishing is best-effort on the synchronous path: the event is written after the record is persisted, with a 4-second cap so an upload never hangs; a lost event leaves the photo visibly <code>PENDING</code>. BullMQ retries a failed job three times with exponential backoff. The worker is idempotent (a <code>READY</code> photo is skipped), and deterministic job ids prevent duplicate notifications. A decode failure is terminal: the worker marks the photo <code>FAILED</code> and publishes <code>photo.failed</code>, which the inbox shows rather than retrying forever. For Premium purchase, the tier upgrade through auth happens before the payment is marked <code>SUCCEEDED</code>; a failed upgrade leaves the payment <code>PENDING</code> so the buyer can retry confirmation, and a repeated confirm returns the same success without charging twice. One PostgreSQL instance is simpler to run but is a single point of failure; a shared JWT secret means any component could mint a token. The <code>callService</code> helper has a timeout and maps downstream errors, but there is no circuit breaker yet. These are documented limitations, not hidden assumptions. The data flow is drawn in <code>docs/diagrams/workflow-3-data-flow.svg</code>.</p>
+<h2 id="56-packaging-and-deployment">5.6 Packaging and deployment</h2>
+<p><strong>One image per deployable component.</strong> <code>docker/Dockerfile</code> is parameterised with <code>ARG SERVICE</code>: it copies the workspace manifests, runs <code>npm ci</code>, builds with TypeScript and starts <code>npx tsx $SERVICE/src/index.ts</code> on <code>PORT</code>. The CI matrix builds the seven services with different <code>SERVICE</code> values, so one Dockerfile produces eight images. <code>apps/web/Dockerfile</code> builds the Next.js app and starts <code>next start</code> on port 3000. Both images run on Alpine Node 22 and expose a healthcheck using busybox <code>wget</code>.</p>
+<p><strong>One command runs the system.</strong> <code>docker-compose.yml</code> defines four infrastructure containers (PostgreSQL 16, Redis 7, MinIO, MailHog), a one-shot <code>migrate</code> job that runs <code>prisma migrate deploy</code>, an optional <code>seed</code> job behind the <code>seed</code> profile, the seven components and the web app. Startup is gated by health checks on <code>postgres</code>, <code>redis</code>, <code>minio</code> and a successful migration. Named volumes <code>pgdata</code> and <code>miniodata</code> keep data across restarts. The deployment diagram (<code>docs/diagrams/deployment-diagram.svg</code>) shows the host, network, containers, ports and volumes.</p>
+<p><strong>CI/CD.</strong> On every push and pull request, <code>quality</code> runs typecheck, contract validation, 70 unit tests and a compose validation. <code>integration</code> then starts PostgreSQL and Redis service containers, applies migrations, seeds data, boots the seven components and runs the 15 integration and contract tests. In parallel, <code>docker</code> builds the eight images with Buildx and the GitHub Actions cache, without pushing them. A failing step blocks the merge, and the integration job prints the component log on failure. The pipeline is drawn in <code>docs/diagrams/workflow-4-deployment-cicd.svg</code>, and the deployment view in <code>docs/diagrams/deployment-diagram.svg</code>.</p>
+<h2 id="57-testing">5.7 Testing</h2>
+<p>The test strategy follows the component boundaries: pure logic is unit-tested without infrastructure; integration tests run the real components against PostgreSQL and Redis; contract validation checks both the documents and the live responses.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Tool</th>
+<th>Scope</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Unit</td>
+<td>Vitest</td>
+<td>Password hashing, Free-tier limits, schemas, mappings, templates, report aggregation, pricing, image processor</td>
+<td><strong>70 tests in 9 files across 8 workspaces</strong>, all passing</td>
+</tr>
+<tr>
+<td>Contract documents</td>
+<td>Custom validator + AJV</td>
+<td>6 OpenAPI files, 1 AsyncAPI file, all <code>$ref</code>s and required fields</td>
+<td><strong>valid, 252 references resolved</strong></td>
+</tr>
+<tr>
+<td>Integration / contract</td>
+<td>Vitest + Supertest</td>
+<td>Upload → thumbnail → share → comment → follow/invite → new-photo notification → unfollow → notifications → report exports → Premium plan/checkout/upgrade → 10-album and 500-photo cap → access control; every response validated against OpenAPI</td>
+<td><strong>15 tests, all passing against seven live components</strong></td>
+</tr>
+<tr>
+<td>Smoke</td>
+<td><code>scripts/smoke.mjs</code></td>
+<td>Live checks across six HTTP components, including invitation following and a temporary Free-tier owner that hits the 10-album cap, upgrades to Premium and is cleaned up</td>
+<td><strong>45 checks passed</strong></td>
+</tr>
+<tr>
+<td>Build</td>
+<td><code>npm run typecheck</code>, <code>npm run build -w @gallery/web</code></td>
+<td>Strict TypeScript in every workspace and the Next.js production build</td>
+<td>clean</td>
+</tr>
+</tbody></table>
+<p><strong>Traceability of the P11 features and extensions to tests:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Components exercised</th>
+<th>Tests</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Upload by purpose with thumbnails</td>
+<td>Album, Upload, Worker, Object storage, Event bus</td>
+<td>upload validation, thumbnail magic bytes and width ≤ 480, medium variant, <code>READY</code> status, 415/413 limits</td>
+</tr>
+<tr>
+<td>Public / private / expiring links and QR</td>
+<td>Album</td>
+<td>public listing, token access, expiry → 410, revocation, QR PNG signature, guest comment</td>
+</tr>
+<tr>
+<td>Notifications</td>
+<td>Notification, Event bus, Mail adapter</td>
+<td>owner and admin notifications after upload, comment notification, follower <code>album.new_photo</code> for a new photo in a followed private album, owner exclusion, inbox read/read-all, unread count</td>
+</tr>
+<tr>
+<td>Gallery report</td>
+<td>Report, Album, Upload</td>
+<td>filters (date/purpose/album), totals, PDF and XLSX content type and non-empty body, 400/404 rules, admin scope</td>
+</tr>
+<tr>
+<td>Premium and Free limits</td>
+<td>Auth, Album, Upload, Payment, Notification</td>
+<td>plan endpoint and price, 402 <code>PREMIUM_REQUIRED</code> on the 11th album, 402 on batch 501 before storing anything, mock checkout, idempotent confirm, tier upgrade in <code>auth/me</code>, duplicate purchase 409, payment receipt notification, Premium lifts both caps, 403 on another user&#39;s payment</td>
+</tr>
+<tr>
+<td>Following albums</td>
+<td>Album, Notification</td>
+<td>private album refuses direct follow (403), owner cannot follow own album (400), follow via invitation link (201), stored invitation URL in <code>/albums/following</code>, public album direct follow, new-photo notification, unfollow (204)</td>
+</tr>
+<tr>
+<td>Shared features</td>
+<td>Auth, Payment</td>
+<td>register/login/me, viewer vs owner vs admin guards, role change, mock payment, Chapa adapter selection, pricing</td>
+</tr>
+</tbody></table>
+<p>The integration suite is deliberately scenario-based: it performs the same flow a demonstrator performs, plus the limit and Premium flows, so a green run is also a rehearsal of the live demo.</p>
+<hr>
+<h1 id="references">References</h1>
+<ol>
+<li>SWEG5107 Software Component Design lecture notes, Addis Ababa Science and Technology University, 2026, especially Chapter 5 (component reuse and evaluation criteria).</li>
+<li>SWEG5107 Group Project Assignment, 5th Year Software Engineering, deadline 18 December 2026 (project option P11).</li>
+<li>OpenAPI Specification 3.0.3, <a href="https://spec.openapis.org/oas/v3.0.3">https://spec.openapis.org/oas/v3.0.3</a></li>
+<li>AsyncAPI Specification 2.6.0, <a href="https://www.asyncapi.com/docs/reference/specification/v2.6.0">https://www.asyncapi.com/docs/reference/specification/v2.6.0</a></li>
+<li>Docker Compose file reference, <a href="https://docs.docker.com/compose/compose-file/">https://docs.docker.com/compose/compose-file/</a></li>
+<li>GitHub Actions documentation, <a href="https://docs.github.com/actions">https://docs.github.com/actions</a></li>
+<li>sharp (libvips) documentation, <a href="https://sharp.pixelplumbing.com/">https://sharp.pixelplumbing.com/</a></li>
+<li>MinIO object storage, <a href="https://min.io/docs/minio/linux/index.html">https://min.io/docs/minio/linux/index.html</a></li>
+<li>BullMQ documentation, <a href="https://docs.bullmq.io/">https://docs.bullmq.io/</a></li>
+<li>Prisma ORM documentation, <a href="https://www.prisma.io/docs">https://www.prisma.io/docs</a></li>
+<li>Next.js documentation, <a href="https://nextjs.org/docs">https://nextjs.org/docs</a></li>
+<li>pandas documentation, <a href="https://pandas.pydata.org/docs/">https://pandas.pydata.org/docs/</a></li>
+<li>NumPy documentation, <a href="https://numpy.org/doc/">https://numpy.org/doc/</a></li>
+<li>matplotlib documentation, <a href="https://matplotlib.org/stable/">https://matplotlib.org/stable/</a></li>
+<li>diagrams.net / draw.io, <a href="https://www.diagrams.net/">https://www.diagrams.net/</a></li>
+<li>Trello guide, <a href="https://trello.com/guide">https://trello.com/guide</a></li>
+<li>Chapa sandbox API documentation, <a href="https://developer.chapa.co/">https://developer.chapa.co/</a></li>
+</ol>
+
+</main>
+</body>
+</html>

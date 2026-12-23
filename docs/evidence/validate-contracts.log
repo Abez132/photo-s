@@ -1,0 +1,12 @@
+npm notice run photo-gallery-system@1.0.0 validate:contracts
+npm notice run node scripts/validate-contracts.mjs
+Contract check
+  ok   packages\contracts\openapi\album.openapi.yaml (19 paths)
+  ok   packages\contracts\openapi\auth.openapi.yaml (10 paths)
+  ok   packages\contracts\openapi\notification.openapi.yaml (6 paths)
+  ok   packages\contracts\openapi\payment.openapi.yaml (5 paths)
+  ok   packages\contracts\openapi\report.openapi.yaml (5 paths)
+  ok   packages\contracts\openapi\upload.openapi.yaml (7 paths)
+  ok   packages\contracts\asyncapi\gallery-events.asyncapi.yaml (5 channels)
+252 internal references resolved
+All contracts valid

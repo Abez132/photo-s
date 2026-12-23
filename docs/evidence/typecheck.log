@@ -1,0 +1,13 @@
+npm notice run photo-gallery-system@1.0.0 typecheck
+npm notice run npm run typecheck --workspaces --if-present
+npm notice run @gallery/common@1.0.0 typecheck
+npm notice run tsc --noEmit -p tsconfig.json
+npm notice run @gallery/db@1.0.0 typecheck
+npm notice run @gallery/album-service@1.0.0 typecheck
+npm notice run @gallery/auth-service@1.0.0 typecheck
+npm notice run @gallery/notification-service@1.0.0 typecheck
+npm notice run @gallery/payment-service@1.0.0 typecheck
+npm notice run @gallery/report-service@1.0.0 typecheck
+npm notice run @gallery/upload-service@1.0.0 typecheck
+npm notice run @gallery/worker-service@1.0.0 typecheck
+npm notice run @gallery/web@1.0.0 typecheck

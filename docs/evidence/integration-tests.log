@@ -1,0 +1,27 @@
+npm notice run photo-gallery-system@1.0.0 test:integration
+npm notice run npm run test:integration -w @gallery/integration-tests
+npm notice run @gallery/integration-tests@1.0.0 test:integration
+npm notice run vitest run --testTimeout=90000 --hookTimeout=90000
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/hp/Videos/component/tests/integration[39m
+
+ [32m✓[39m gallery.integration.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 94035[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22mserves a documented /health probe from all seven components [33m723[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22mcreates an album and lists it for its owner [33m885[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22muploads synthetic photos and lets the worker generate WebP variants [33m3354[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22mcreates a share link, serves its QR code and accepts guest comments [33m721[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22mturns photo, share and comment events into notifications [33m1557[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22maggregates views, downloads and storage into the filtered report [33m1020[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22mlets a viewer follow through an invitation link, notifies on new photos, and unfollows [33m2966[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22msells the Premium plan, upgrades the account tier, and enforces the 10-album Free cap [33m4663[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22menforces the 500-photo Free cap per album and lifts it after Premium [33m46689[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22mpublishes a public album and enforces private visibility [33m4303[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22mrejects unsupported uploads and another owner’s album [33m1143[2mms[22m[39m
+   [33m[2m✓[22m[39m Photo Gallery System end-to-end contracts[2m > [22mrevokes a share link and deletes the album with its photos [33m805[2mms[22m[39m
+   [33m[2m✓[22m[39m contract documents[2m > [22mgives every AsyncAPI message a payload and a queue binding [33m375[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m   Start at [22m 20:12:19
+[2m   Duration [22m 111.19s[2m (transform 2.31s, setup 0ms, collect 12.55s, tests 94.03s, environment 2ms, prepare 1.41s)[22m
+

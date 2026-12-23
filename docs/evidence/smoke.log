@@ -1,0 +1,51 @@
+
+Photo Gallery System - end-to-end smoke test
+
+  [32mok[0m  all six HTTP components report /health = 200
+  [32mok[0m  owner login [90m(OWNER meron@gallery.local (FREE))[0m
+  [32mok[0m  admin login [90m(ADMIN)[0m
+  [32mok[0m  wrong password rejected with 400
+  [32mok[0m  album list without token returns 401
+  [32mok[0m  owner sees seeded albums [90m(6 albums)[0m
+  [32mok[0m  album created [90m(cmy0e9e6q0014op7ie8falg44)[0m
+  [32mok[0m  admin sees albums of all owners [90m(6 albums)[0m
+  [32mok[0m  viewer cannot upload to someone else's album [90m(HTTP 403)[0m
+  [32mok[0m  two photos uploaded [90m(status PENDING, event published)[0m
+  [32mok[0m  worker generated thumbnails and previews [90m(3559 ms, album detail shows READY)[0m
+  [32mok[0m  thumbnail bytes served by upload component [90m(480x320, 402 B)[0m
+  [32mok[0m  original served [90m(5894 B)[0m
+  [32mok[0m  expiring share link created [90m(expires 2026-12-24)[0m
+  [32mok[0m  share link opens without authentication [90m(Smoke test 17:16:01.692)[0m
+  [32mok[0m  QR code generated [90m(3072 B PNG)[0m
+  [32mok[0m  anonymous visitor commented through the share link
+  [32mok[0m  revoked link returns 410 Gone
+  [32mok[0m  non-expiring link created [90m(ACTIVE)[0m
+  [32mok[0m  private album refuses a direct follow without an invitation
+  [32mok[0m  viewer followed the private album through its invitation link
+  [32mok[0m  following list returns the invitation view URL
+  [32mok[0m  follower received album.new_photo when the photo became READY
+  [32mok[0m  owner did not receive their own follower notification
+  [32mok[0m  viewer unfollowed the album
+  [32mok[0m  event bus delivered owner notifications [90m(album.shared.owner, comment.created, photo.ready, payment.succeeded)[0m
+  [32mok[0m  notification marked as read [90m(unread was 28)[0m
+  [32mok[0m  report aggregates views, downloads and storage [90m(5 albums total)[0m
+  [32mok[0m  purpose filter applied [90m(2 wedding album(s))[0m
+  [32mok[0m  admin report covers every owner [90m(6 albums)[0m
+  [32mok[0m  PDF export [90m(3 KB)[0m
+  [32mok[0m  Excel export [90m(9 KB)[0m
+  [32mok[0m  Premium plan and Free-tier limits served [90m(250.00 ETB, 10 albums / 500 photos)[0m
+  [32mok[0m  temporary Free-tier owner registered [90m(smoke-premium-1798046182559-7030@gallery.test)[0m
+  [32mok[0m  Free tier stops the 11th album with 402 PREMIUM_REQUIRED [90m(details.upgrade=/account)[0m
+  [32mok[0m  Premium checkout created through the mock adapter [90m(25000 ETB cents)[0m
+  [32mok[0m  sandbox payment confirmed
+  [32mok[0m  confirmation is idempotent
+  [32mok[0m  payment component upgraded the account tier to PREMIUM [90m(2026-12-23)[0m
+  [32mok[0m  a second Premium purchase is refused with 409
+  [32mok[0m  payment event reached the notification component [90m(250.00 ETB)[0m
+  [32mok[0m  Premium lifts the 10-album cap (11th album created)
+  [32mok[0m  usage endpoint reports albums and photos [90m(11 albums)[0m
+  [32mok[0m  temporary trial albums removed
+  [32mok[0m  album deleted and photos purged
+
+[32m45 checks passed[0m
+

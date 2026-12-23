@@ -1,0 +1,97 @@
+npm notice run photo-gallery-system@1.0.0 test
+npm notice run npm run test --workspaces --if-present
+npm notice run @gallery/common@1.0.0 test
+npm notice run vitest run --passWithNoTests
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/hp/Videos/component/packages/common[39m
+
+ [32m✓[39m src/limits.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 135[2mms[22m[39m
+ [32m✓[39m src/password.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 12582[2mms[22m[39m
+   [33m[2m✓[22m[39m hashPassword / verifyPassword[2m > [22mverifies the original password and rejects another one [33m3951[2mms[22m[39m
+   [33m[2m✓[22m[39m hashPassword / verifyPassword[2m > [22mproduces a different hash for the same password (salted) [33m8462[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m   Start at [22m 21:11:24
+[2m   Duration [22m 24.56s[2m (transform 3.56s, setup 0ms, collect 3.75s, tests 12.72s, environment 2ms, prepare 11.74s)[22m
+
+npm notice run @gallery/album-service@1.0.0 test
+npm notice run vitest run
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/hp/Videos/component/services/album[39m
+
+ [32m✓[39m src/mapping.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 273[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m   Start at [22m 21:11:59
+[2m   Duration [22m 31.44s[2m (transform 3.27s, setup 0ms, collect 22.10s, tests 273ms, environment 13ms, prepare 2.20s)[22m
+
+npm notice run @gallery/auth-service@1.0.0 test
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/hp/Videos/component/services/auth[39m
+
+ [32m✓[39m src/schemas.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 82[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m   Start at [22m 21:12:43
+[2m   Duration [22m 24.66s[2m (transform 2.49s, setup 0ms, collect 17.15s, tests 82ms, environment 12ms, prepare 1.14s)[22m
+
+npm notice run @gallery/notification-service@1.0.0 test
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/hp/Videos/component/services/notification[39m
+
+ [32m✓[39m src/messages.test.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 280[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m12 passed[39m[22m[90m (12)[39m
+[2m   Start at [22m 21:13:23
+[2m   Duration [22m 30.06s[2m (transform 7.80s, setup 0ms, collect 24.00s, tests 280ms, environment 1ms, prepare 3.06s)[22m
+
+npm notice run @gallery/payment-service@1.0.0 test
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/hp/Videos/component/services/payment[39m
+
+ [32m✓[39m src/pricing.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 144[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m   Start at [22m 21:14:03
+[2m   Duration [22m 7.32s[2m (transform 938ms, setup 0ms, collect 1.03s, tests 144ms, environment 1ms, prepare 2.30s)[22m
+
+npm notice run @gallery/report-service@1.0.0 test
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/hp/Videos/component/services/report[39m
+
+ [32m✓[39m src/report.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 964[2mms[22m[39m
+   [33m[2m✓[22m[39m buildReport[2m > [22maggregates totals across every album when no filter is applied [33m731[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m12 passed[39m[22m[90m (12)[39m
+[2m   Start at [22m 21:14:24
+[2m   Duration [22m 12.82s[2m (transform 6.23s, setup 0ms, collect 6.75s, tests 964ms, environment 7ms, prepare 2.00s)[22m
+
+npm notice run @gallery/upload-service@1.0.0 test
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/hp/Videos/component/services/upload[39m
+
+ [32m✓[39m src/mapping.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 364[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 21:14:46
+[2m   Duration [22m 27.90s[2m (transform 5.84s, setup 0ms, collect 18.12s, tests 364ms, environment 7ms, prepare 2.00s)[22m
+
+npm notice run @gallery/worker-service@1.0.0 test
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/hp/Videos/component/services/worker[39m
+
+ [32m✓[39m src/processor.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1501[2mms[22m[39m
+   [33m[2m✓[22m[39m renderVariants[2m > [22mdownscales a large photo to the thumbnail width and keeps the aspect ratio [33m1101[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m   Start at [22m 21:15:26
+[2m   Duration [22m 31.61s[2m (transform 4.25s, setup 0ms, collect 21.79s, tests 1.50s, environment 10ms, prepare 5.31s)[22m
+

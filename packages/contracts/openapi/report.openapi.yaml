@@ -1,0 +1,263 @@
+openapi: 3.0.3
+info:
+  title: Report management component API
+  version: 1.0.0
+  description: |
+    Owns the activity log (views and downloads) and produces the gallery report
+    with filters and PDF/Excel export. Album titles and ownership come from the
+    album component; photo counts and storage come from the upload component.
+    The aggregation is a pure function, so the numbers are unit-tested without
+    a database.
+servers:
+  - url: http://localhost:4015
+    description: Local development
+tags:
+  - name: events
+    description: Activity ingestion
+  - name: reports
+    description: Aggregation and export
+  - name: health
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Liveness and readiness probe
+      responses:
+        '200':
+          description: Component is ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          $ref: '#/components/responses/Error'
+  /events:
+    post:
+      tags: [events]
+      summary: Record a view or download
+      description: Called by the album and share pages. Anonymous callers are allowed; the album must exist.
+      security:
+        - {}
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GalleryEventInput' }
+      responses:
+        '202':
+          description: Event accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recorded]
+                properties:
+                  recorded: { type: boolean, enum: [true] }
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /reports/gallery:
+    get:
+      tags: [reports]
+      summary: Build the gallery report
+      description: Owners see their albums; administrators see every album.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - name: purpose
+          in: query
+          schema:
+            type: string
+            enum: [ALL, EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP]
+        - name: albumId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Aggregated report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GalleryReportDto' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+  /reports/gallery/export:
+    get:
+      tags: [reports]
+      summary: Export the gallery report as PDF or Excel
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - name: purpose
+          in: query
+          schema:
+            type: string
+            enum: [ALL, EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP]
+        - name: albumId
+          in: query
+          schema: { type: string }
+        - name: format
+          in: query
+          schema: { type: string, enum: [pdf, xlsx], default: pdf }
+      responses:
+        '200':
+          description: Rendered file
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              description: attachment; filename="gallery-report-YYYY-MM-DD.pdf|xlsx"
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+  /reports/gallery/options:
+    get:
+      tags: [reports]
+      summary: Albums the caller can filter by
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Filter options
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [albums]
+                properties:
+                  albums:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title, purpose]
+                      properties:
+                        id: { type: string }
+                        title: { type: string }
+                        purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+        '401':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    From:
+      name: from
+      in: query
+      description: Inclusive start date
+      schema: { type: string, format: date, example: '2026-12-01' }
+    To:
+      name: to
+      in: query
+      description: Inclusive end date
+      schema: { type: string, format: date, example: '2026-12-31' }
+  responses:
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+  schemas:
+    AlbumPurpose:
+      type: string
+      enum: [EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP]
+    GalleryEventInput:
+      type: object
+      required: [albumId, type]
+      properties:
+        albumId: { type: string }
+        photoId: { type: string }
+        type: { type: string, enum: [VIEW, DOWNLOAD] }
+    ReportFilter:
+      type: object
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        purpose:
+          type: string
+          enum: [ALL, EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP]
+        albumId: { type: string }
+    AlbumReportRow:
+      type: object
+      required: [albumId, title, purpose, views, downloads, photos, storageBytes]
+      properties:
+        albumId: { type: string }
+        title: { type: string }
+        purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+        views: { type: integer, minimum: 0 }
+        downloads: { type: integer, minimum: 0 }
+        photos: { type: integer, minimum: 0 }
+        storageBytes: { type: integer, minimum: 0 }
+    GalleryReportDto:
+      type: object
+      required: [generatedAt, filter, totals, byAlbum, byPurpose, byDay]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        filter: { $ref: '#/components/schemas/ReportFilter' }
+        totals:
+          type: object
+          required: [albums, photos, views, downloads, storageBytes]
+          properties:
+            albums: { type: integer, minimum: 0 }
+            photos: { type: integer, minimum: 0 }
+            views: { type: integer, minimum: 0 }
+            downloads: { type: integer, minimum: 0 }
+            storageBytes: { type: integer, minimum: 0 }
+        byAlbum:
+          type: array
+          items: { $ref: '#/components/schemas/AlbumReportRow' }
+        byPurpose:
+          type: array
+          items:
+            type: object
+            required: [purpose, views, downloads, photos, storageBytes]
+            properties:
+              purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+              views: { type: integer, minimum: 0 }
+              downloads: { type: integer, minimum: 0 }
+              photos: { type: integer, minimum: 0 }
+              storageBytes: { type: integer, minimum: 0 }
+        byDay:
+          type: array
+          items:
+            type: object
+            required: [day, views, downloads]
+            properties:
+              day: { type: string, format: date }
+              views: { type: integer, minimum: 0 }
+              downloads: { type: integer, minimum: 0 }
+    Health:
+      type: object
+      required: [status, component, uptimeSeconds, dependencies]
+      properties:
+        status: { type: string, enum: [ok] }
+        component: { type: string }
+        uptimeSeconds: { type: number }
+        dependencies:
+          type: object
+          additionalProperties: true
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+        requestId: { type: string }

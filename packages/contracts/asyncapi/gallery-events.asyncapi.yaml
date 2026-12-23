@@ -1,0 +1,235 @@
+asyncapi: 2.6.0
+info:
+  title: Photo Gallery System event bus
+  version: 1.0.0
+  description: |
+    Asynchronous contract between the components of the Photo Gallery System.
+
+    Transport: the mediated event bus is implemented with BullMQ queues on
+    Redis. Each deployable consumer owns one queue and a routing table in
+    `packages/common/src/events.ts` maps every channel to its consumers:
+
+      consumer      queue                       subscribed channels
+      image         gallery.queue.image         gallery.photo.uploaded
+      notification  gallery.queue.notification  gallery.photo.processed,
+                                                gallery.album.shared,
+                                                gallery.comment.created,
+                                                gallery.payment.succeeded
+
+    Every message is one JSON envelope (`id`, `type`, `version`, `occurredAt`,
+    `source`, `payload`). `id` is unique per domain event and is also used as
+    the BullMQ job id (`<id>::<consumer>`), so redelivery or a publisher retry
+    never creates a duplicate job. Consumers must be idempotent: the worker
+    skips photos that are already READY, and the notification component bumps
+    one unread "photos ready" row per album instead of creating one per photo.
+
+    Delivery semantics: at-least-once, per-consumer retries (3 attempts,
+    exponential backoff starting at 2 s). Publishing from a synchronous request
+    path is best-effort with a 4 s cap so an upload never hangs on a slow bus;
+    a photo that stays PENDING is visible in the UI and can be re-published.
+  license:
+    name: Course project - SWEG5107
+defaultContentType: application/json
+servers:
+  redis:
+    url: redis://localhost:6379
+    protocol: redis
+    description: Local Redis used by BullMQ
+channels:
+  gallery.photo.uploaded:
+    description: |
+      Published by the upload component after a photo row and its original
+      object have been stored. Consumed by the image worker.
+      Queue: gallery.queue.image
+    publish:
+      operationId: onPhotoUploaded
+      summary: A new photo needs thumbnails
+      message:
+        $ref: '#/components/messages/PhotoUploaded'
+  gallery.photo.processed:
+    description: |
+      Published by the image worker once variants exist (READY) or decoding
+      failed permanently (FAILED). Consumed by the notification component:
+      FAILED produces a `photo.failed` notice for the owner; READY produces or
+      bumps the owner's `photo.ready` notice and sends an `album.new_photo`
+      in-app notification to every follower of the album. Queue:
+      gallery.queue.notification
+    publish:
+      operationId: onPhotoProcessed
+      summary: Image processing finished
+      message:
+        $ref: '#/components/messages/PhotoProcessed'
+  gallery.album.shared:
+    description: |
+      Published by the album component when an owner creates a share link.
+      Consumed by the notification component (owner confirmation and optional
+      recipient e-mail). Queue: gallery.queue.notification
+    publish:
+      operationId: onAlbumShared
+      summary: A share link was created
+      message:
+        $ref: '#/components/messages/AlbumShared'
+  gallery.comment.created:
+    description: |
+      Published by the album component when a signed-in user or a guest through
+      a share link comments. Consumed by the notification component.
+      Queue: gallery.queue.notification
+    publish:
+      operationId: onCommentCreated
+      summary: A comment was posted
+      message:
+        $ref: '#/components/messages/CommentCreated'
+  gallery.payment.succeeded:
+    description: |
+      Published by the payment component when a sandbox Premium subscription
+      payment reaches SUCCEEDED, after the auth component has upgraded the
+      account tier. Consumed by the notification component. Queue:
+      gallery.queue.notification
+    publish:
+      operationId: onPaymentSucceeded
+      summary: A Premium subscription was paid
+      message:
+        $ref: '#/components/messages/PaymentSucceeded'
+components:
+  messages:
+    PhotoUploaded:
+      name: PhotoUploaded
+      title: gallery.photo.uploaded
+      contentType: application/json
+      bindings:
+        redis:
+          channel: gallery.queue.image
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            required: [type, payload]
+            properties:
+              type: { enum: [gallery.photo.uploaded] }
+              source: { enum: [upload, worker] }
+              payload:
+                type: object
+                required: [photoId, albumId, ownerId, storageKey, originalName, mimeType, sizeBytes]
+                properties:
+                  photoId: { type: string }
+                  albumId: { type: string }
+                  ownerId: { type: string }
+                  storageKey: { type: string }
+                  originalName: { type: string }
+                  mimeType: { type: string }
+                  sizeBytes: { type: integer, minimum: 0 }
+    PhotoProcessed:
+      name: PhotoProcessed
+      title: gallery.photo.processed
+      contentType: application/json
+      bindings:
+        redis:
+          channel: gallery.queue.notification
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            required: [type, payload]
+            properties:
+              type: { enum: [gallery.photo.processed] }
+              source: { enum: [worker] }
+              payload:
+                type: object
+                required: [photoId, albumId, ownerId, status, thumbnailKey, mediumKey, width, height, error]
+                properties:
+                  photoId: { type: string }
+                  albumId: { type: string }
+                  ownerId: { type: string }
+                  status: { type: string, enum: [READY, FAILED] }
+                  thumbnailKey: { type: string, nullable: true }
+                  mediumKey: { type: string, nullable: true }
+                  width: { type: integer, nullable: true }
+                  height: { type: integer, nullable: true }
+                  error: { type: string, nullable: true }
+    AlbumShared:
+      name: AlbumShared
+      title: gallery.album.shared
+      contentType: application/json
+      bindings:
+        redis:
+          channel: gallery.queue.notification
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            required: [type, payload]
+            properties:
+              type: { enum: [gallery.album.shared] }
+              source: { enum: [album] }
+              payload:
+                type: object
+                required: [albumId, albumTitle, ownerId, ownerEmail, recipientEmail, shareUrl, expiresAt]
+                properties:
+                  albumId: { type: string }
+                  albumTitle: { type: string }
+                  ownerId: { type: string }
+                  ownerEmail: { type: string, nullable: true }
+                  recipientEmail: { type: string, nullable: true }
+                  shareUrl: { type: string, format: uri }
+                  expiresAt: { type: string, format: date-time, nullable: true }
+    CommentCreated:
+      name: CommentCreated
+      title: gallery.comment.created
+      contentType: application/json
+      bindings:
+        redis:
+          channel: gallery.queue.notification
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            required: [type, payload]
+            properties:
+              type: { enum: [gallery.comment.created] }
+              source: { enum: [album] }
+              payload:
+                type: object
+                required: [commentId, albumId, albumTitle, ownerId, ownerEmail, authorName, body]
+                properties:
+                  commentId: { type: string }
+                  albumId: { type: string }
+                  albumTitle: { type: string }
+                  ownerId: { type: string }
+                  ownerEmail: { type: string, nullable: true }
+                  authorName: { type: string }
+                  body: { type: string }
+    PaymentSucceeded:
+      name: PaymentSucceeded
+      title: gallery.payment.succeeded
+      contentType: application/json
+      bindings:
+        redis:
+          channel: gallery.queue.notification
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            required: [type, payload]
+            properties:
+              type: { enum: [gallery.payment.succeeded] }
+              source: { enum: [payment] }
+              payload:
+                type: object
+                required: [paymentId, userId, plan, amountCents, currency]
+                properties:
+                  paymentId: { type: string }
+                  userId: { type: string }
+                  plan: { type: string, enum: [PREMIUM] }
+                  amountCents: { type: integer, minimum: 0 }
+                  currency: { type: string }
+  schemas:
+    EnvelopeBase:
+      type: object
+      required: [id, type, version, occurredAt, source, payload]
+      properties:
+        id: { type: string, description: Unique event id (UUID) }
+        type: { type: string, description: Channel name }
+        version: { type: integer, enum: [1] }
+        occurredAt: { type: string, format: date-time }
+        source: { type: string, description: Publishing component }
+        payload: { type: object }

@@ -1,0 +1,354 @@
+openapi: 3.0.3
+info:
+  title: Upload and storage facade API
+  version: 1.0.0
+  description: |
+    Owns photo metadata and the original bytes. Browsers upload multipart
+    images here; the component stores the original through the storage port
+    (MinIO/S3 or a local filesystem), writes the row as PENDING and publishes
+    `gallery.photo.uploaded`. The image worker does the decoding and calls back
+    through the internal interface. Bytes are served from `/files/{key}` where
+    the key is an unguessable capability, so a share page can render images
+    without exposing the storage credentials.
+servers:
+  - url: http://localhost:4012
+    description: Local development
+tags:
+  - name: upload
+    description: Upload and photo management
+  - name: files
+    description: Byte delivery
+  - name: internal
+    description: Service-to-service interface (header x-internal-key)
+  - name: health
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Liveness and readiness probe
+      responses:
+        '200':
+          description: Component is ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          $ref: '#/components/responses/Error'
+  /albums/{albumId}/photos:
+    post:
+      tags: [upload]
+      summary: Upload one or more photos into an album
+      description: |
+        Multipart request. Up to 10 files, 15 MiB each; JPEG, PNG, WebP, GIF and
+        AVIF only. Each stored photo is returned immediately as PENDING; the
+        worker fills in dimensions and variant URLs later. The Free tier
+        allows up to 500 photos per album: a batch that would cross 500 is
+        rejected before any object is stored with HTTP 402 `PREMIUM_REQUIRED`
+        (unless the album owner is PREMIUM).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: albumId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  maxItems: 10
+                  items: { type: string, format: binary }
+      responses:
+        '201':
+          description: Photos accepted for processing
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PhotoDto' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '402':
+          description: |
+            Free-tier per-album photo limit reached (500 photos). The error
+            code is `PREMIUM_REQUIRED`; no files in the batch are stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '403':
+          description: Album belongs to another account
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '413':
+          description: File exceeds the 15 MiB limit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '415':
+          description: Unsupported image type
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+  /photos/{id}:
+    delete:
+      tags: [upload]
+      summary: Delete a photo and its variants
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204':
+          description: Photo and stored objects removed
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /files/{key}:
+    get:
+      tags: [files]
+      summary: Read a stored object by capability key
+      security: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: Storage key (originals/<uuid>.<ext>, thumbnails/<uuid>.webp, medium/<uuid>.webp)
+          schema: { type: string }
+        - name: download
+          in: query
+          description: Set to 1 to send Content-Disposition attachment
+          schema: { type: string, enum: ['1'] }
+        - name: name
+          in: query
+          description: Download filename when download=1
+          schema: { type: string }
+      responses:
+        '200':
+          description: Object bytes with a long-lived immutable cache header
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/Error'
+  /internal/albums/{albumId}/photos:
+    get:
+      tags: [internal]
+      summary: List photos of an album (service-to-service)
+      security:
+        - internalKey: []
+      parameters:
+        - name: albumId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Photos, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PhotoDto' }
+        '401':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [internal]
+      summary: Purge every photo of an album (service-to-service)
+      security:
+        - internalKey: []
+      parameters:
+        - name: albumId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Number of deleted rows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted: { type: integer, minimum: 0 }
+        '401':
+          $ref: '#/components/responses/Error'
+  /internal/photos/summary:
+    get:
+      tags: [internal]
+      summary: Aggregated photo numbers per album (service-to-service)
+      security:
+        - internalKey: []
+      parameters:
+        - name: albumIds
+          in: query
+          required: true
+          description: Comma-separated album ids
+          schema: { type: string }
+      responses:
+        '200':
+          description: One summary per requested album, in request order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PhotoSummaryDto' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+  /internal/photos/{id}:
+    get:
+      tags: [internal]
+      summary: Read one photo (service-to-service)
+      security:
+        - internalKey: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Photo row
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PhotoDto' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    patch:
+      tags: [internal]
+      summary: Record the image worker result (service-to-service)
+      security:
+        - internalKey: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProcessedPhotoInput' }
+      responses:
+        '200':
+          description: Updated photo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PhotoDto' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    internalKey:
+      type: apiKey
+      in: header
+      name: x-internal-key
+  responses:
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+  schemas:
+    PhotoStatus:
+      type: string
+      enum: [PENDING, READY, FAILED]
+    PhotoDto:
+      type: object
+      required: [id, albumId, ownerId, originalName, mimeType, sizeBytes, status, fileUrl, createdAt]
+      properties:
+        id: { type: string }
+        albumId: { type: string }
+        ownerId: { type: string }
+        originalName: { type: string }
+        mimeType: { type: string }
+        sizeBytes: { type: integer, minimum: 0 }
+        width: { type: integer, nullable: true }
+        height: { type: integer, nullable: true }
+        status: { $ref: '#/components/schemas/PhotoStatus' }
+        error: { type: string, nullable: true }
+        thumbnailUrl: { type: string, nullable: true }
+        mediumUrl: { type: string, nullable: true }
+        fileUrl: { type: string }
+        createdAt: { type: string, format: date-time }
+        processedAt: { type: string, format: date-time, nullable: true }
+    PhotoSummaryDto:
+      type: object
+      required: [albumId, photoCount, totalBytes, storageBytes, readyCount, pendingCount, failedCount, latest]
+      properties:
+        albumId: { type: string }
+        photoCount: { type: integer, minimum: 0 }
+        totalBytes: { type: integer, minimum: 0 }
+        storageBytes: { type: integer, minimum: 0 }
+        readyCount: { type: integer, minimum: 0 }
+        pendingCount: { type: integer, minimum: 0 }
+        failedCount: { type: integer, minimum: 0 }
+        latest:
+          type: array
+          maxItems: 4
+          items:
+            type: object
+            required: [id, thumbnailUrl]
+            properties:
+              id: { type: string }
+              thumbnailUrl: { type: string, nullable: true }
+    ProcessedPhotoInput:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [READY, FAILED] }
+        thumbnailKey: { type: string, nullable: true }
+        mediumKey: { type: string, nullable: true }
+        width: { type: integer, nullable: true }
+        height: { type: integer, nullable: true }
+        variantBytes: { type: integer, minimum: 0 }
+        error: { type: string, nullable: true, maxLength: 500 }
+    Health:
+      type: object
+      required: [status, component, uptimeSeconds, dependencies]
+      properties:
+        status: { type: string, enum: [ok] }
+        component: { type: string }
+        uptimeSeconds: { type: number }
+        dependencies:
+          type: object
+          additionalProperties: true
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+        requestId: { type: string }

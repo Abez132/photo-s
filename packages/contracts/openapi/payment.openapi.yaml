@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: Payment adapter component API
+  version: 1.0.0
+  description: |
+    Premium subscription payment component for the Photo Gallery System. The
+    Free tier includes up to 10 albums and up to 500 photos per album; a
+    Premium subscription removes both limits. The component owns the
+    subscription payment record and checkout flow, while the provider sits
+    behind the PaymentPort adapter. `mock` (default) returns a checkout URL on
+    the web app and confirms immediately; `chapa` calls the Chapa sandbox and
+    reports a pending payment until the provider confirms it. No real money is
+    charged. A successful confirmation upgrades the account tier through the
+    auth component and publishes `gallery.payment.succeeded`.
+servers:
+  - url: http://localhost:4016
+    description: Local development
+tags:
+  - name: payments
+    description: Premium subscription plans and sandbox checkout
+  - name: health
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Liveness and readiness probe
+      responses:
+        '200':
+          description: Component is ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          $ref: '#/components/responses/Error'
+  /payments/plan:
+    get:
+      tags: [payments]
+      summary: Premium plan price and free-tier limits
+      description: |
+        Served by the server so the account page never hard-codes prices or
+        limits. Declared before `/payments/{id}` so the literal path is never
+        captured as an id.
+      security: []
+      responses:
+        '200':
+          description: Plan description
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PremiumPlan' }
+  /payments:
+    get:
+      tags: [payments]
+      summary: List the caller's subscription payments
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Latest 50 payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PaymentDto' }
+        '401':
+          $ref: '#/components/responses/Error'
+    post:
+      tags: [payments]
+      summary: Start a Premium subscription checkout
+      description: |
+        The price is calculated by the server from `PREMIUM_PRICE_CENTS` and
+        `PREMIUM_PRICE_CURRENCY`. The response includes the adapter's
+        `checkoutUrl`. An account that is already PREMIUM receives `409`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plan:
+                  type: string
+                  enum: [PREMIUM]
+                  default: PREMIUM
+      responses:
+        '201':
+          description: Payment created, awaiting checkout confirmation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentDto' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: Account is already on the Premium plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+  /payments/{id}:
+    get:
+      tags: [payments]
+      summary: Read one subscription payment
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Payment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentDto' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /payments/{id}/confirm:
+    post:
+      tags: [payments]
+      summary: Confirm a sandbox Premium payment
+      description: |
+        Idempotent: confirming an already successful or failed payment returns
+        it unchanged. On success the payment component upgrades the account to
+        PREMIUM through the auth internal interface and publishes
+        `gallery.payment.succeeded`, which the notification component turns
+        into an in-app receipt.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Payment succeeded (or was already settled)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentDto' }
+        '202':
+          description: Provider has not settled the payment yet
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentDto' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          description: Payment belongs to another account
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '404':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+  schemas:
+    PremiumPlanName:
+      type: string
+      enum: [PREMIUM]
+    PremiumPlan:
+      type: object
+      required: [plan, priceCents, currency, limits]
+      properties:
+        plan: { $ref: '#/components/schemas/PremiumPlanName' }
+        priceCents: { type: integer, minimum: 0, example: 25000 }
+        currency: { type: string, example: ETB }
+        limits:
+          type: object
+          required: [freeAlbums, freePhotosPerAlbum]
+          properties:
+            freeAlbums: { type: integer, minimum: 0, example: 10 }
+            freePhotosPerAlbum: { type: integer, minimum: 0, example: 500 }
+    PaymentDto:
+      type: object
+      required: [id, userId, plan, amountCents, currency, status, provider, createdAt]
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        plan: { $ref: '#/components/schemas/PremiumPlanName' }
+        amountCents: { type: integer, minimum: 0 }
+        currency: { type: string }
+        status: { type: string, enum: [PENDING, SUCCEEDED, FAILED] }
+        provider: { type: string, example: mock }
+        providerRef: { type: string, nullable: true }
+        checkoutUrl: { type: string, format: uri, nullable: true }
+        createdAt: { type: string, format: date-time }
+        paidAt: { type: string, format: date-time, nullable: true }
+    Health:
+      type: object
+      required: [status, component, uptimeSeconds, dependencies]
+      properties:
+        status: { type: string, enum: [ok] }
+        component: { type: string }
+        uptimeSeconds: { type: number }
+        dependencies:
+          type: object
+          additionalProperties: true
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+        requestId: { type: string }

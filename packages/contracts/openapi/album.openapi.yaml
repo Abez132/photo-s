@@ -1,0 +1,845 @@
+openapi: 3.0.3
+info:
+  title: Album and sharing component API
+  version: 1.0.0
+  description: |
+    Album ownership, photo collection metadata, comments, share links, QR
+    codes and album follows. The component never reads photo rows itself; it
+    asks the upload component for photo summaries through `/internal` calls.
+    Public routes are deliberately separated from the authenticated interface
+    so a share link is the only capability a guest needs. The component also
+    enforces the Free-tier album cap: creating an eleventh album returns
+    HTTP 402 `PREMIUM_REQUIRED` until the owner upgrades to Premium.
+servers:
+  - url: http://localhost:4011
+    description: Local development
+tags:
+  - name: albums
+    description: Authenticated album management
+  - name: sharing
+    description: Share-link management and public access
+  - name: comments
+    description: Album comments
+  - name: internal
+    description: Service-to-service interface (header x-internal-key)
+  - name: health
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Liveness and readiness probe
+      responses:
+        '200':
+          description: Component is ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          $ref: '#/components/responses/Error'
+  /albums:
+    get:
+      tags: [albums]
+      summary: List albums visible to the caller
+      description: Owners see their own albums; administrators see every album.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          description: Case-insensitive title search
+          schema: { type: string, maxLength: 120 }
+        - name: purpose
+          in: query
+          schema: { $ref: '#/components/schemas/AlbumPurpose' }
+        - name: visibility
+          in: query
+          schema: { $ref: '#/components/schemas/AlbumVisibility' }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 60 }
+      responses:
+        '200':
+          description: Albums, newest activity first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AlbumDto' }
+        '401':
+          $ref: '#/components/responses/Error'
+    post:
+      tags: [albums]
+      summary: Create an album
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateAlbumInput' }
+      responses:
+        '201':
+          description: Album created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlbumDto' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '402':
+          description: |
+            Free-tier album limit reached (10 albums). The error code is
+            `PREMIUM_REQUIRED` and details point at the account upgrade page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '403':
+          $ref: '#/components/responses/Error'
+  /albums/following:
+    get:
+      tags: [albums]
+      summary: List albums the caller follows
+      description: |
+        Newest follow first. Each entry carries `viewUrl` and `viewVia`: PUBLIC
+        albums link to the album page, private albums followed through an
+        invitation link link to `/s/<token>`, and anything else has no URL.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Followed albums
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FollowedAlbumDto' }
+        '401':
+          $ref: '#/components/responses/Error'
+  /albums/usage:
+    get:
+      tags: [albums]
+      summary: Caller's album and photo usage
+      description: Used by the account page to show progress against Free-tier limits.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Usage counters
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlbumUsageDto' }
+        '401':
+          $ref: '#/components/responses/Error'
+  /albums/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AlbumId'
+    get:
+      tags: [albums]
+      summary: Album detail with photos and comments
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Album detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlbumDetailDto' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    patch:
+      tags: [albums]
+      summary: Update album metadata
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateAlbumInput' }
+      responses:
+        '200':
+          description: Updated album
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlbumDto' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [albums]
+      summary: Delete an album and its photos
+      description: The album component asks the upload component to purge photo objects first.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Album deleted
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /albums/{id}/cover:
+    parameters:
+      - $ref: '#/components/parameters/AlbumId'
+    patch:
+      tags: [albums]
+      summary: Set or clear the cover photo
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [photoId]
+              properties:
+                photoId:
+                  type: string
+                  nullable: true
+                  description: Photo id inside this album, or null to clear
+      responses:
+        '200':
+          description: Updated album
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlbumDto' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /albums/{id}/follow:
+    parameters:
+      - $ref: '#/components/parameters/AlbumId'
+    get:
+      tags: [albums]
+      summary: Follow state of an album for the caller
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Whether the caller follows the album and the follower count
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FollowStateDto' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags: [albums]
+      summary: Follow a PUBLIC album
+      description: |
+        Followers receive an in-app `album.new_photo` notification whenever a
+        photo in the album becomes READY. Private albums must be followed
+        through `/public/share-links/{token}/follow`.
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Album followed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FollowStateDto' }
+        '400':
+          description: Caller owns the album
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          description: Album is private; follow it through its invitation link
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '404':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [albums]
+      summary: Stop following an album
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Unfollowed (idempotent)
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /albums/{id}/share-links:
+    parameters:
+      - $ref: '#/components/parameters/AlbumId'
+    get:
+      tags: [sharing]
+      summary: List share links of an album
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Share links, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ShareLinkDto' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags: [sharing]
+      summary: Create a share link
+      description: Publishes `gallery.album.shared` so the notification component can inform the owner and recipient.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateShareLinkInput' }
+      responses:
+        '201':
+          description: Share link created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShareLinkDto' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /share-links/{id}:
+    delete:
+      tags: [sharing]
+      summary: Revoke a share link
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The revoked link
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShareLinkDto' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /public/albums:
+    get:
+      tags: [sharing]
+      summary: Browse albums marked PUBLIC
+      security: []
+      responses:
+        '200':
+          description: Up to twelve public albums
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AlbumDto' }
+  /public/albums/{id}:
+    get:
+      tags: [sharing]
+      summary: Read a PUBLIC album without logging in
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/AlbumId'
+      responses:
+        '200':
+          description: Public album payload
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicAlbumDto' }
+        '403':
+          description: Album is private
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '404':
+          $ref: '#/components/responses/Error'
+  /public/share-links/{token}:
+    get:
+      tags: [sharing]
+      summary: Resolve a share link
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ShareToken'
+      responses:
+        '200':
+          description: Album bundle for the link
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SharedAlbumDto' }
+        '404':
+          $ref: '#/components/responses/Error'
+        '410':
+          description: Link is revoked or expired
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+  /public/share-links/{token}/follow:
+    post:
+      tags: [sharing]
+      summary: Follow an album through its invitation link
+      description: |
+        Works for both PUBLIC and PRIVATE albums. The token is remembered on
+        the follow so the private album stays reachable from the caller's
+        Following list.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ShareToken'
+      responses:
+        '201':
+          description: Album followed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FollowStateDto' }
+        '400':
+          description: Caller owns the album
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '410':
+          description: Link is revoked or expired
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+  /public/share-links/{token}/qr.png:
+    get:
+      tags: [sharing]
+      summary: QR code image for a share link
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ShareToken'
+      responses:
+        '200':
+          description: PNG QR code, 384 px wide
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/Error'
+        '410':
+          description: Link is revoked or expired
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+  /public/share-links/{token}/comments:
+    post:
+      tags: [sharing, comments]
+      summary: Comment through a share link as a guest
+      description: Publishes `gallery.comment.created` for the album owner.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ShareToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 1000 }
+                authorName: { type: string, minLength: 2, maxLength: 60 }
+      responses:
+        '201':
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [comment, share]
+                properties:
+                  comment: { $ref: '#/components/schemas/CommentDto' }
+                  share:
+                    type: object
+                    required: [token]
+                    properties:
+                      token: { type: string }
+        '400':
+          $ref: '#/components/responses/Error'
+        '410':
+          description: Link is revoked or expired
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorBody' }
+  /albums/{id}/comments:
+    parameters:
+      - $ref: '#/components/parameters/AlbumId'
+    get:
+      tags: [comments]
+      summary: List comments of an album
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Latest 200 comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CommentDto' }
+    post:
+      tags: [comments]
+      summary: Add a comment as a signed-in user
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 1000 }
+      responses:
+        '201':
+          description: Comment created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommentDto' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /internal/albums/ownership:
+    get:
+      tags: [internal]
+      summary: Album ownership records (service-to-service)
+      security:
+        - internalKey: []
+      parameters:
+        - name: ids
+          in: query
+          description: Comma-separated album ids; omit for every album
+          schema: { type: string }
+      responses:
+        '200':
+          description: Ownership records
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AlbumOwnership' }
+        '401':
+          $ref: '#/components/responses/Error'
+  /internal/albums/{id}:
+    get:
+      tags: [internal]
+      summary: One album ownership record and owner tier (service-to-service)
+      security:
+        - internalKey: []
+      parameters:
+        - $ref: '#/components/parameters/AlbumId'
+      responses:
+        '200':
+          description: Ownership record including the owner's subscription tier
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalAlbum' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /internal/albums/{id}/followers:
+    get:
+      tags: [internal]
+      summary: Followers of an album (service-to-service)
+      description: Used by the notification component to deliver `album.new_photo`.
+      security:
+        - internalKey: []
+      parameters:
+        - $ref: '#/components/parameters/AlbumId'
+      responses:
+        '200':
+          description: Follower ids with e-mail addresses resolved through auth
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Followers' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    internalKey:
+      type: apiKey
+      in: header
+      name: x-internal-key
+  parameters:
+    AlbumId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    ShareToken:
+      name: token
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+  schemas:
+    AlbumPurpose:
+      type: string
+      enum: [EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP]
+    AlbumVisibility:
+      type: string
+      enum: [PUBLIC, PRIVATE]
+    CreateAlbumInput:
+      type: object
+      required: [title, purpose]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 120 }
+        description: { type: string, maxLength: 2000 }
+        purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+        visibility: { $ref: '#/components/schemas/AlbumVisibility' }
+    UpdateAlbumInput:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 3, maxLength: 120 }
+        description: { type: string, maxLength: 2000, nullable: true }
+        purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+        visibility: { $ref: '#/components/schemas/AlbumVisibility' }
+    CreateShareLinkInput:
+      type: object
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Must be in the future when present
+        recipientEmail:
+          type: string
+          format: email
+          nullable: true
+          description: Optional address notified when the link is created
+    ShareLinkDto:
+      type: object
+      required: [id, albumId, token, url, qrUrl, revoked, createdAt, state]
+      properties:
+        id: { type: string }
+        albumId: { type: string }
+        token: { type: string }
+        url: { type: string, format: uri }
+        qrUrl: { type: string, format: uri }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        revoked: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        state: { type: string, enum: [ACTIVE, EXPIRED, REVOKED] }
+    CommentDto:
+      type: object
+      required: [id, albumId, authorId, authorName, body, createdAt]
+      properties:
+        id: { type: string }
+        albumId: { type: string }
+        authorId: { type: string, nullable: true }
+        authorName: { type: string }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+    AlbumDto:
+      type: object
+      required: [id, title, purpose, visibility, ownerId, coverPhotoId, photoCount, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+        visibility: { $ref: '#/components/schemas/AlbumVisibility' }
+        ownerId: { type: string }
+        ownerName: { type: string }
+        coverPhotoId: { type: string, nullable: true }
+        coverThumbnailUrl: { type: string, nullable: true }
+        photoCount: { type: integer, minimum: 0 }
+        shareLinks:
+          type: array
+          items: { $ref: '#/components/schemas/ShareLinkDto' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PhotoDto:
+      type: object
+      required: [id, albumId, ownerId, originalName, mimeType, sizeBytes, status, fileUrl, createdAt]
+      properties:
+        id: { type: string }
+        albumId: { type: string }
+        ownerId: { type: string }
+        originalName: { type: string }
+        mimeType: { type: string }
+        sizeBytes: { type: integer, minimum: 0 }
+        width: { type: integer, nullable: true }
+        height: { type: integer, nullable: true }
+        status: { type: string, enum: [PENDING, READY, FAILED] }
+        error: { type: string, nullable: true }
+        thumbnailUrl: { type: string, nullable: true }
+        mediumUrl: { type: string, nullable: true }
+        fileUrl: { type: string }
+        createdAt: { type: string, format: date-time }
+        processedAt: { type: string, format: date-time, nullable: true }
+    AlbumDetailDto:
+      allOf:
+        - $ref: '#/components/schemas/AlbumDto'
+        - type: object
+          required: [photos, comments]
+          properties:
+            photos:
+              type: array
+              items: { $ref: '#/components/schemas/PhotoDto' }
+            comments:
+              type: array
+              items: { $ref: '#/components/schemas/CommentDto' }
+    PublicAlbumDto:
+      type: object
+      required: [album, photos, comments]
+      properties:
+        album: { $ref: '#/components/schemas/AlbumDto' }
+        photos:
+          type: array
+          items: { $ref: '#/components/schemas/PhotoDto' }
+        comments:
+          type: array
+          items: { $ref: '#/components/schemas/CommentDto' }
+    SharedAlbumDto:
+      type: object
+      required: [album, photos, comments, share]
+      properties:
+        album: { $ref: '#/components/schemas/AlbumDto' }
+        photos:
+          type: array
+          items: { $ref: '#/components/schemas/PhotoDto' }
+        comments:
+          type: array
+          items: { $ref: '#/components/schemas/CommentDto' }
+        share:
+          type: object
+          required: [token, qrUrl]
+          properties:
+            token: { type: string }
+            expiresAt: { type: string, format: date-time, nullable: true }
+            qrUrl: { type: string, format: uri }
+    AlbumOwnership:
+      type: object
+      required: [id, ownerId, title, purpose, visibility]
+      properties:
+        id: { type: string }
+        ownerId: { type: string }
+        title: { type: string }
+        purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+        visibility: { $ref: '#/components/schemas/AlbumVisibility' }
+    InternalAlbum:
+      allOf:
+        - $ref: '#/components/schemas/AlbumOwnership'
+        - type: object
+          required: [ownerTier]
+          properties:
+            ownerTier:
+              type: string
+              enum: [FREE, PREMIUM]
+              description: Subscription tier of the album owner, used by upload
+    FollowStateDto:
+      type: object
+      required: [albumId, following, followers]
+      properties:
+        albumId: { type: string }
+        following: { type: boolean }
+        followers: { type: integer, minimum: 0 }
+    FollowedAlbumDto:
+      allOf:
+        - $ref: '#/components/schemas/AlbumDto'
+        - type: object
+          required: [followingSince, viewUrl, viewVia]
+          properties:
+            followingSince: { type: string, format: date-time }
+            viewUrl: { type: string, nullable: true }
+            viewVia: { type: string, enum: [PUBLIC, INVITE, NONE] }
+    AlbumUsageDto:
+      type: object
+      required: [albums, photoTotal, largestAlbumPhotos, largestAlbumTitle]
+      properties:
+        albums: { type: integer, minimum: 0 }
+        photoTotal: { type: integer, minimum: 0 }
+        largestAlbumPhotos: { type: integer, minimum: 0 }
+        largestAlbumTitle: { type: string, nullable: true }
+    Followers:
+      type: object
+      required: [followers]
+      properties:
+        followers:
+          type: array
+          items:
+            type: object
+            required: [userId, email]
+            properties:
+              userId: { type: string }
+              email: { type: string, format: email, nullable: true }
+    Health:
+      type: object
+      required: [status, component, uptimeSeconds, dependencies]
+      properties:
+        status: { type: string, enum: [ok] }
+        component: { type: string }
+        uptimeSeconds: { type: number }
+        dependencies:
+          type: object
+          additionalProperties: true
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+        requestId: { type: string }

@@ -1,0 +1,218 @@
+import ExcelJS from 'exceljs';
+import PDFDocument from 'pdfkit';
+import type { GalleryReportDto } from '@gallery/contracts';
+import { formatBytes } from './report.js';
+
+export interface ExportMeta {
+  /** Who asked for it, printed on the document. */
+  scopeLabel: string;
+  generatedBy: string;
+}
+
+function filterLine(report: GalleryReportDto): string {
+  const parts = [
+    `range: ${report.filter.from ?? 'any'} to ${report.filter.to ?? 'today'}`,
+    `purpose: ${report.filter.purpose ?? 'ALL'}`,
+  ];
+  if (report.filter.albumId) parts.push(`album: ${report.filter.albumId}`);
+  return parts.join('  ·  ');
+}
+
+/** PDF export rendered with pdfkit; returns the finished file as a Buffer. */
+export function renderPdf(report: GalleryReportDto, meta: ExportMeta): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 48, size: 'A4', info: { Title: 'Gallery report' } });
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    const accent = '#2f6f6a';
+    const muted = '#6b7280';
+
+    doc.fillColor(accent).font('Helvetica-Bold').fontSize(22).text('Photo Gallery - Usage Report');
+    doc.moveDown(0.2);
+    doc.fillColor(muted).font('Helvetica').fontSize(9);
+    doc.text(`Scope: ${meta.scopeLabel}`);
+    doc.text(filterLine(report));
+    doc.text(`Generated: ${new Date(report.generatedAt).toUTCString()} by ${meta.generatedBy}`);
+    doc.moveDown(1);
+
+    // KPI strip
+    const kpis: Array<[string, string]> = [
+      ['Albums', String(report.totals.albums)],
+      ['Photos', String(report.totals.photos)],
+      ['Views', String(report.totals.views)],
+      ['Downloads', String(report.totals.downloads)],
+      ['Storage', formatBytes(report.totals.storageBytes)],
+    ];
+    const startX = doc.page.margins.left;
+    const width = (doc.page.width - doc.page.margins.left - doc.page.margins.right) / kpis.length;
+    let x = startX;
+    const kpiY = doc.y;
+    for (const [label, value] of kpis) {
+      doc.fillColor(muted).font('Helvetica').fontSize(8).text(label.toUpperCase(), x, kpiY);
+      doc.fillColor('#111827').font('Helvetica-Bold').fontSize(15).text(value, x, kpiY + 12);
+      x += width;
+    }
+    doc.y = kpiY + 44;
+
+    // Table
+    const columns: Array<{ label: string; width: number; align?: 'right' }> = [
+      { label: 'Album', width: 175 },
+      { label: 'Purpose', width: 80 },
+      { label: 'Views', width: 50, align: 'right' },
+      { label: 'Downloads', width: 65, align: 'right' },
+      { label: 'Photos', width: 45, align: 'right' },
+      { label: 'Storage', width: 60, align: 'right' },
+    ];
+
+    const drawHeader = () => {
+      const y = doc.y;
+      let cx = startX;
+      doc.font('Helvetica-Bold').fontSize(9).fillColor('#ffffff');
+      doc.rect(startX, y - 3, columns.reduce((sum, col) => sum + col.width, 0), 18).fill(accent);
+      for (const col of columns) {
+        doc.fillColor('#ffffff').text(col.label, cx + 3, y + 1, {
+          width: col.width - 6,
+          align: col.align ?? 'left',
+        });
+        cx += col.width;
+      }
+      doc.y = y + 20;
+    };
+
+    drawHeader();
+    let index = 0;
+    for (const row of report.byAlbum) {
+      if (doc.y > doc.page.height - doc.page.margins.bottom - 60) {
+        doc.addPage();
+        drawHeader();
+      }
+      const y = doc.y;
+      if (index % 2 === 0) {
+        doc
+          .rect(startX, y - 2, columns.reduce((sum, col) => sum + col.width, 0), 16)
+          .fill('#f3f4f6');
+      }
+      const cells = [
+        row.title.length > 44 ? `${row.title.slice(0, 41)}...` : row.title,
+        row.purpose,
+        String(row.views),
+        String(row.downloads),
+        String(row.photos),
+        formatBytes(row.storageBytes),
+      ];
+      let cx = startX;
+      doc.font('Helvetica').fontSize(9).fillColor('#111827');
+      columns.forEach((col, columnIndex) => {
+        doc.text(cells[columnIndex] ?? '', cx + 3, y, {
+          width: col.width - 6,
+          align: col.align ?? 'left',
+          lineBreak: false,
+          ellipsis: true,
+        });
+        cx += col.width;
+      });
+      doc.y = y + 16;
+      index += 1;
+    }
+
+    if (report.byAlbum.length === 0) {
+      doc.moveDown(1).fillColor(muted).fontSize(10).text('No albums matched the selected filters.');
+    }
+
+    doc.moveDown(1.2);
+    doc.fillColor(accent).font('Helvetica-Bold').fontSize(12).text('Views and downloads by day');
+    doc.moveDown(0.4);
+    doc.font('Helvetica').fontSize(9).fillColor('#111827');
+    if (report.byDay.length === 0) {
+      doc.fillColor(muted).text('No activity in this period.');
+    } else {
+      for (const day of report.byDay.slice(-20)) {
+        doc.text(`${day.day}   views ${day.views}   downloads ${day.downloads}`);
+      }
+    }
+
+    doc
+      .fontSize(8)
+      .fillColor(muted)
+      .text('Generated by the Photo Gallery System report component (SWEG5107 project).', startX, doc.page.height - 60, {
+        width: doc.page.width - doc.page.margins.left - doc.page.margins.right,
+      });
+
+    doc.end();
+  });
+}
+
+/** Excel export rendered with exceljs. */
+export async function renderXlsx(report: GalleryReportDto, meta: ExportMeta): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Photo Gallery System';
+  workbook.created = new Date();
+
+  const headerStyle = {
+    font: { bold: true, color: { argb: 'FFFFFFFF' } },
+    fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2F6F6A' } } as const,
+  };
+
+  const summary = workbook.addWorksheet('Summary');
+  summary.columns = [
+    { header: 'Metric', key: 'metric', width: 26 },
+    { header: 'Value', key: 'value', width: 22 },
+  ];
+  summary.getRow(1).eachCell((cell) => Object.assign(cell, headerStyle));
+  summary.addRows([
+    { metric: 'Scope', value: meta.scopeLabel },
+    { metric: 'Generated', value: new Date(report.generatedAt).toISOString() },
+    { metric: 'Generated by', value: meta.generatedBy },
+    { metric: 'From', value: report.filter.from ?? 'any' },
+    { metric: 'To', value: report.filter.to ?? 'today' },
+    { metric: 'Purpose', value: report.filter.purpose ?? 'ALL' },
+    { metric: 'Albums', value: report.totals.albums },
+    { metric: 'Photos', value: report.totals.photos },
+    { metric: 'Views', value: report.totals.views },
+    { metric: 'Downloads', value: report.totals.downloads },
+    { metric: 'Storage (bytes)', value: report.totals.storageBytes },
+    { metric: 'Storage (human)', value: formatBytes(report.totals.storageBytes) },
+  ]);
+
+  const albumSheet = workbook.addWorksheet('By album');
+  albumSheet.columns = [
+    { header: 'Album', key: 'title', width: 38 },
+    { header: 'Purpose', key: 'purpose', width: 14 },
+    { header: 'Views', key: 'views', width: 10 },
+    { header: 'Downloads', key: 'downloads', width: 12 },
+    { header: 'Photos', key: 'photos', width: 10 },
+    { header: 'Storage (bytes)', key: 'storageBytes', width: 16 },
+  ];
+  albumSheet.getRow(1).eachCell((cell) => Object.assign(cell, headerStyle));
+  report.byAlbum.forEach((row) => albumSheet.addRow(row));
+
+  const purposeSheet = workbook.addWorksheet('By purpose');
+  purposeSheet.columns = [
+    { header: 'Purpose', key: 'purpose', width: 16 },
+    { header: 'Views', key: 'views', width: 10 },
+    { header: 'Downloads', key: 'downloads', width: 12 },
+    { header: 'Photos', key: 'photos', width: 10 },
+    { header: 'Storage (bytes)', key: 'storageBytes', width: 16 },
+  ];
+  purposeSheet.getRow(1).eachCell((cell) => Object.assign(cell, headerStyle));
+  report.byPurpose.forEach((row) => purposeSheet.addRow(row));
+
+  const daySheet = workbook.addWorksheet('By day');
+  daySheet.columns = [
+    { header: 'Day', key: 'day', width: 14 },
+    { header: 'Views', key: 'views', width: 10 },
+    { header: 'Downloads', key: 'downloads', width: 12 },
+  ];
+  daySheet.getRow(1).eachCell((cell) => Object.assign(cell, headerStyle));
+  report.byDay.forEach((row) => daySheet.addRow(row));
+
+  for (const sheet of workbook.worksheets) {
+    sheet.views = [{ state: 'frozen', ySplit: 1 }];
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
+}

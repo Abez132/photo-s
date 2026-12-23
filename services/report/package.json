@@ -1,0 +1,29 @@
+{
+  "name": "@gallery/report-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gallery/common": "*",
+    "@gallery/contracts": "*",
+    "@gallery/db": "*",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "pdfkit": "^0.15.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.2",
+    "@types/pdfkit": "^0.13.9",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

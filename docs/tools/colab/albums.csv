@@ -1,0 +1,7 @@
+albumId,title,purpose,visibility,ownerId,createdAt,photoCount
+alb_wedding_01,Meron & Daniel Wedding,wedding,PUBLIC,usr_meron,2026-10-12T09:30:00Z,48
+alb_exhibit_spring,Spring Exhibition 2026,exhibition,PUBLIC,usr_hanna,2026-10-16T09:22:00Z,36
+alb_friends_hawassa,Friends Trip to Hawassa,friends,PUBLIC,usr_meron,2026-10-23T09:43:00Z,30
+alb_graduation,Graduation Portraits,individual,PRIVATE,usr_abel,2026-11-01T09:34:00Z,14
+alb_group_batch,CS Batch 2026 Group Shots,group,PUBLIC,usr_hanna,2026-10-28T09:08:00Z,22
+alb_exhibit_night,Addis at Night Exhibition,exhibition,PRIVATE,usr_meron,2026-11-11T09:26:00Z,26

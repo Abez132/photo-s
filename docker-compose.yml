@@ -1,0 +1,264 @@
+name: photo-gallery
+
+# ---------------------------------------------------------------------------
+# Photo Gallery System - full local stack.
+#
+#   docker compose up --build        # everything, including the web app
+#   docker compose up -d postgres redis minio mailhog   # infrastructure only
+#
+# Every application service is a separate image built from docker/Dockerfile
+# with a different SERVICE build arg (see the comment in that file).
+# ---------------------------------------------------------------------------
+
+x-service-env: &service-env
+  NODE_ENV: production
+  LOG_LEVEL: info
+  DATABASE_URL: postgresql://gallery:gallery@postgres:5432/gallery?schema=public
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET:-local-compose-secret-change-me-32-chars}
+  JWT_EXPIRES_IN: 7d
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:-local-internal-key}
+  AUTH_SERVICE_URL: http://auth:4010
+  ALBUM_SERVICE_URL: http://album:4011
+  UPLOAD_SERVICE_URL: http://upload:4012
+  NOTIFICATION_SERVICE_URL: http://notification:4014
+  REPORT_SERVICE_URL: http://report:4015
+  PAYMENT_SERVICE_URL: http://payment:4016
+  PUBLIC_WEB_URL: http://localhost:3000
+  PUBLIC_ALBUM_URL: http://localhost:4011
+  PUBLIC_UPLOAD_URL: http://localhost:4012
+  PUBLIC_REPORT_URL: http://localhost:4015
+  STORAGE_DRIVER: s3
+  S3_ENDPOINT: http://minio:9000
+  S3_REGION: us-east-1
+  S3_BUCKET: gallery
+  S3_ACCESS_KEY: minioadmin
+  S3_SECRET_KEY: minioadmin
+  S3_FORCE_PATH_STYLE: "true"
+  MAIL_TRANSPORT: smtp
+  SMTP_URL: smtp://mailhog:1025
+  MAIL_FROM: Gallery <no-reply@gallery.local>
+  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-mock}
+  FREE_ALBUM_LIMIT: ${FREE_ALBUM_LIMIT:-10}
+  FREE_PHOTOS_PER_ALBUM: ${FREE_PHOTOS_PER_ALBUM:-500}
+  PREMIUM_PRICE_CENTS: ${PREMIUM_PRICE_CENTS:-25000}
+  PREMIUM_PRICE_CURRENCY: ${PREMIUM_PRICE_CURRENCY:-ETB}
+
+x-app: &app
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    minio:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  # --- infrastructure ------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gallery
+      POSTGRES_PASSWORD: gallery
+      POSTGRES_DB: gallery
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gallery -d gallery"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  minio:
+    # MinIO stopped publishing community images to Docker Hub, so the Bitnami
+    # legacy build of the same server is used. The S3 API is identical and the
+    # storage adapter creates the bucket on first use.
+    # Any S3-compatible endpoint works: point S3_ENDPOINT at it and set
+    # STORAGE_DRIVER=s3, or set STORAGE_DRIVER=local to skip object storage.
+    image: bitnamilegacy/minio:latest
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/minio/health/live || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # --- one-shot jobs -------------------------------------------------------
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: services/auth
+    command: ["npx", "prisma", "migrate", "deploy", "--schema", "packages/db/prisma/schema.prisma"]
+    environment:
+      DATABASE_URL: postgresql://gallery:gallery@postgres:5432/gallery?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  seed:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: services/auth
+    command: ["npx", "tsx", "packages/db/src/seed.ts"]
+    environment:
+      DATABASE_URL: postgresql://gallery:gallery@postgres:5432/gallery?schema=public
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+    profiles: ["seed"]
+
+  # --- application components ---------------------------------------------
+  auth:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: services/auth
+    environment:
+      <<: *service-env
+      PORT: "4010"
+    ports:
+      - "4010:4010"
+
+  album:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: services/album
+    environment:
+      <<: *service-env
+      PORT: "4011"
+    ports:
+      - "4011:4011"
+
+  upload:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: services/upload
+    environment:
+      <<: *service-env
+      PORT: "4012"
+    ports:
+      - "4012:4012"
+
+  worker:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: services/worker
+    environment:
+      <<: *service-env
+      PORT: "4013"
+    ports:
+      - "4013:4013"
+
+  notification:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: services/notification
+    environment:
+      <<: *service-env
+      PORT: "4014"
+    ports:
+      - "4014:4014"
+
+  report:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: services/report
+    environment:
+      <<: *service-env
+      PORT: "4015"
+    ports:
+      - "4015:4015"
+
+  payment:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: services/payment
+    environment:
+      <<: *service-env
+      PORT: "4016"
+    ports:
+      - "4016:4016"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_AUTH_URL: http://localhost:4010
+        NEXT_PUBLIC_ALBUM_URL: http://localhost:4011
+        NEXT_PUBLIC_UPLOAD_URL: http://localhost:4012
+        NEXT_PUBLIC_NOTIFICATION_URL: http://localhost:4014
+        NEXT_PUBLIC_REPORT_URL: http://localhost:4015
+        NEXT_PUBLIC_PAYMENT_URL: http://localhost:4016
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NEXT_PUBLIC_AUTH_URL: http://localhost:4010
+      NEXT_PUBLIC_ALBUM_URL: http://localhost:4011
+      NEXT_PUBLIC_UPLOAD_URL: http://localhost:4012
+      NEXT_PUBLIC_NOTIFICATION_URL: http://localhost:4014
+      NEXT_PUBLIC_REPORT_URL: http://localhost:4015
+      NEXT_PUBLIC_PAYMENT_URL: http://localhost:4016
+    ports:
+      - "3000:3000"
+    depends_on:
+      - album
+      - upload
+
+volumes:
+  pgdata:
+  miniodata:

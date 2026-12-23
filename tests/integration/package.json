@@ -1,0 +1,18 @@
+{
+  "name": "@gallery/integration-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end integration tests that also validate every live response against the OpenAPI contracts.",
+  "scripts": {
+    "test:integration": "vitest run --testTimeout=90000 --hookTimeout=90000"
+  },
+  "devDependencies": {
+    "@gallery/contracts": "*",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "sharp": "^0.33.5",
+    "vitest": "^2.1.8",
+    "yaml": "^2.7.0"
+  }
+}

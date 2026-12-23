@@ -1,0 +1,226 @@
+// Photo Gallery System - persistence schema
+//
+// Design note (see docs/component-model.md): one PostgreSQL instance is used,
+// but every table is owned by exactly one component and no component writes
+// another component's tables. Cross-component reads go through the owner's
+// interface (REST or event), never through SQL joins across boundaries.
+//
+//   User          -> auth component
+//   Album         -> album component
+//   ShareLink     -> album component
+//   Comment       -> album component
+//   Photo         -> upload component
+//   GalleryEvent  -> report component
+//   Notification  -> notification component
+//   Payment       -> payment component
+//   AlbumFollow   -> album component
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  OWNER
+  VIEWER
+}
+
+enum Tier {
+  FREE
+  PREMIUM
+}
+
+enum AlbumPurpose {
+  EXHIBITION
+  WEDDING
+  FRIENDS
+  INDIVIDUAL
+  GROUP
+}
+
+enum AlbumVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum PhotoStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+enum GalleryEventType {
+  VIEW
+  DOWNLOAD
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+// --- auth component -------------------------------------------------------
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(OWNER)
+  // Free plan: up to 10 albums and up to 500 photos per album. Premium removes both caps.
+  tier         Tier      @default(FREE)
+  premiumSince DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([role])
+  @@index([tier])
+}
+
+// --- album component ------------------------------------------------------
+
+model Album {
+  id           String          @id @default(cuid())
+  title        String
+  description  String?
+  purpose      AlbumPurpose
+  visibility   AlbumVisibility @default(PRIVATE)
+  ownerId      String
+  coverPhotoId String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  shareLinks ShareLink[]
+  comments   Comment[]
+  follows    AlbumFollow[]
+
+  @@index([ownerId])
+  @@index([visibility])
+  @@index([purpose])
+}
+
+model AlbumFollow {
+  id         String   @id @default(cuid())
+  albumId    String
+  userId     String
+  // When the follow was created through an invitation link, keep the token so
+  // the follower can reopen a private album from their Following page.
+  shareToken String?
+  createdAt  DateTime @default(now())
+
+  album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@unique([albumId, userId])
+  @@index([userId])
+}
+
+model ShareLink {
+  id         String    @id @default(cuid())
+  albumId    String
+  // Unguessable URL-safe token that acts as the capability to view the album.
+  token      String    @unique
+  expiresAt  DateTime?
+  revoked    Boolean   @default(false)
+  createdById String
+  createdAt  DateTime  @default(now())
+
+  album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@index([albumId])
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  albumId    String
+  authorId   String?
+  authorName String
+  body       String
+  createdAt  DateTime @default(now())
+
+  album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@index([albumId])
+}
+
+// --- upload component -----------------------------------------------------
+
+model Photo {
+  id            String      @id @default(cuid())
+  albumId       String
+  ownerId       String
+  originalName  String
+  mimeType      String
+  sizeBytes     Int
+  // Bytes written by the worker for the thumbnail + medium variants.
+  variantBytes  Int         @default(0)
+  // Object-storage keys; the original is written by upload, variants by worker.
+  storageKey    String
+  thumbnailKey  String?
+  mediumKey     String?
+  width         Int?
+  height        Int?
+  status        PhotoStatus @default(PENDING)
+  error         String?
+  createdAt     DateTime    @default(now())
+  processedAt   DateTime?
+
+  @@index([albumId])
+  @@index([ownerId])
+  @@index([status])
+}
+
+// --- report component -----------------------------------------------------
+
+model GalleryEvent {
+  id         String           @id @default(cuid())
+  albumId    String
+  photoId    String?
+  type       GalleryEventType
+  occurredAt DateTime         @default(now())
+
+  @@index([albumId])
+  @@index([occurredAt])
+  @@index([type])
+}
+
+// --- notification component ----------------------------------------------
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String?
+  email     String?
+  type      String
+  title     String
+  body      String
+  meta      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// --- payment component ----------------------------------------------------
+
+model Payment {
+  id          String        @id @default(cuid())
+  userId      String
+  // Subscription plan purchased (currently only PREMIUM).
+  plan        String
+  amountCents Int
+  currency    String
+  provider    String
+  providerRef String?
+  status      PaymentStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  paidAt      DateTime?
+
+  @@index([userId])
+  @@index([status])
+}

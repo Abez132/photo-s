@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.next/
+coverage/
+*.log
+.env
+.env.local
+.DS_Store
+
+# generated prisma client
+packages/db/generated/
+
+# local storage adapter output
+data/uploads/
+data/test-uploads/
+
+# test / tool artefacts
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Evidence logs are deliverables; keep them even though *.log is ignored above.
+!docs/evidence/*.log

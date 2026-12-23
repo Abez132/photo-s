@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Gallery System (P11) — SWEG5107 presentation</title>
+<style>
+  :root {
+    --navy: #0f172a;
+    --ink: #1e293b;
+    --muted: #475569;
+    --line: #dbe3ec;
+    --blue: #1d4ed8;
+    --blue-soft: #e8f1fb;
+    --teal: #0f766e;
+    --teal-soft: #e6f6f2;
+    --amber: #b45309;
+    --amber-soft: #fdf4e3;
+    --purple: #6d28d9;
+    --purple-soft: #f1eafe;
+    --red: #be123c;
+    --red-soft: #fdecef;
+    --green: #15803d;
+    --green-soft: #e9f8ee;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b1220; color: var(--ink); }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  .deck { width: 1280px; height: 720px; position: relative; transform-origin: center center; }
+  .slide {
+    position: absolute; inset: 0; width: 1280px; height: 720px;
+    background: #fff; padding: 46px 64px 54px; display: none;
+    flex-direction: column; overflow: hidden;
+  }
+  .slide.active { display: flex; }
+  .slide::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 7px;
+    background: linear-gradient(90deg, var(--blue) 0 34%, var(--teal) 34% 57%, var(--amber) 57% 76%, var(--purple) 76% 100%);
+  }
+  .slide.cover { background: var(--navy); color: #fff; padding: 72px 84px; justify-content: center; }
+  .slide.cover::before { height: 9px; }
+  .slide.cover .eyebrow { color: #93c5fd; }
+  .slide.cover h1 { color: #fff; border: none; font-size: 72px; line-height: 1.02; margin: 14px 0 16px; letter-spacing: -.02em; }
+  .slide.cover .lead { color: #cbd5e1; font-size: 25px; line-height: 1.4; max-width: 940px; margin: 0 0 32px; }
+  .cover-meta { display: flex; gap: 30px; flex-wrap: wrap; color: #94a3b8; font-size: 15px; border-top: 1px solid #24324a; padding-top: 20px; }
+  .cover-meta b { color: #e2e8f0; font-weight: 600; }
+  .cover-foot { position: absolute; left: 84px; bottom: 40px; color: #64748b; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); margin: 0 0 8px; }
+  h1 { font-size: 44px; line-height: 1.1; letter-spacing: -.015em; color: var(--navy); margin: 0 0 10px; }
+  h2 { font-size: 34px; line-height: 1.12; letter-spacing: -.01em; color: var(--navy); margin: 0 0 8px; }
+  .sub { font-size: 18px; color: var(--muted); line-height: 1.45; margin: 0 0 22px; max-width: 1080px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0; padding-left: 22px; }
+  li { margin-bottom: 9px; line-height: 1.42; }
+  strong { color: var(--navy); }
+  code { font-family: "Cascadia Mono", Consolas, monospace; font-size: .86em; background: #f1f5f9; color: var(--navy); padding: 1px 5px; border-radius: 4px; }
+
+  .slide-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; margin-bottom: 22px; }
+  .slide-head .tag { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .footer {
+    position: absolute; left: 64px; right: 64px; bottom: 20px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: #94a3b8;
+    border-top: 1px solid var(--line); padding-top: 10px;
+  }
+  .slide.cover .footer { display: none; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+  }
+  .card h3 { font-size: 18px; margin: 0 0 7px; color: var(--navy); line-height: 1.2; }
+  .card p, .card li { font-size: 14.5px; color: var(--muted); line-height: 1.42; margin: 0 0 6px; }
+  .card .kicker { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+  .card.blue { background: var(--blue-soft); border-color: #c7dcf7; }
+  .card.teal { background: var(--teal-soft); border-color: #bfe5dc; }
+  .card.amber { background: var(--amber-soft); border-color: #f0d9ae; }
+  .card.purple { background: var(--purple-soft); border-color: #dcccf8; }
+  .card.red { background: var(--red-soft); border-color: #f3c7d1; }
+  .card.green { background: var(--green-soft); border-color: #bfe6cb; }
+  .card .kicker.blue { color: var(--blue); }
+  .card .kicker.teal { color: var(--teal); }
+  .card .kicker.amber { color: var(--amber); }
+  .card .kicker.purple { color: var(--purple); }
+  .card .kicker.red { color: var(--red); }
+  .card .kicker.green { color: var(--green); }
+
+  .big-stat { font-size: 40px; font-weight: 750; line-height: 1; color: var(--navy); letter-spacing: -.02em; }
+  .stat-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font-size: 12.5px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: #f1f5f9; color: var(--muted); border: 1px solid #e2e8f0; }
+  .chip.blue { background: var(--blue-soft); color: var(--blue); border-color: #c7dcf7; }
+  .chip.teal { background: var(--teal-soft); color: var(--teal); border-color: #bfe5dc; }
+  .chip.amber { background: var(--amber-soft); color: var(--amber); border-color: #f0d9ae; }
+  .chip.purple { background: var(--purple-soft); color: var(--purple); border-color: #dcccf8; }
+  .chip.red { background: var(--red-soft); color: var(--red); border-color: #f3c7d1; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; background: #f1f5f9; color: var(--navy); font-weight: 700; padding: 8px 10px; border-bottom: 2px solid #cbd5e1; }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+  tr:nth-child(even) td { background: #fafcff; }
+  td strong { color: var(--navy); }
+  .center { text-align: center; }
+  .yes { color: var(--green); font-weight: 700; }
+  .no { color: #94a3b8; }
+
+  .diagram-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 0; }
+  .diagram-wrap img { max-width: 100%; max-height: 100%; }
+  .diagram-caption { font-size: 13px; color: var(--muted); margin-top: 8px; text-align: center; }
+
+  .flow { display: flex; align-items: stretch; gap: 10px; margin: 10px 0 14px; }
+  .flow-box { flex: 1; border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 12px; background: #fff; min-width: 0; }
+  .flow-box .t { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  .flow-box .n { font-size: 16px; font-weight: 700; color: var(--navy); line-height: 1.15; }
+  .flow-box .d { font-size: 12.5px; color: var(--muted); line-height: 1.35; margin-top: 5px; }
+  .flow-arrow { align-self: center; color: #94a3b8; font-size: 22px; font-weight: 700; }
+  .lane-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; }
+
+  .quote { font-size: 21px; line-height: 1.45; color: var(--navy); border-left: 5px solid var(--blue); padding: 4px 0 4px 18px; margin: 14px 0; }
+  .note { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .bottom-note { margin-top: auto; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; color: var(--muted); display: flex; gap: 10px; align-items: baseline; }
+  .bottom-note b { color: var(--navy); white-space: nowrap; }
+  .accent-blue { color: var(--blue); }
+  .accent-teal { color: var(--teal); }
+  .accent-amber { color: var(--amber); }
+  .accent-purple { color: var(--purple); }
+  .accent-red { color: var(--red); }
+
+  .timeline { display: flex; gap: 0; margin-top: 20px; }
+  .step { flex: 1; border-top: 4px solid var(--blue); padding: 14px 12px 0 0; position: relative; }
+  .step:nth-child(2) { border-color: var(--teal); }
+  .step:nth-child(3) { border-color: var(--amber); }
+  .step:nth-child(4) { border-color: var(--purple); }
+  .step .when { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .step h3 { font-size: 17px; margin: 5px 0 5px; }
+  .step p { font-size: 13px; color: var(--muted); line-height: 1.35; }
+
+  .notes {
+    display: none; position: absolute; left: 0; right: 0; bottom: 0; max-height: 40%;
+    overflow: auto; background: #0f172a; color: #cbd5e1; font-size: 12.5px; line-height: 1.4;
+    padding: 14px 20px; border-top: 3px solid var(--amber); z-index: 5;
+  }
+  .deck.show-notes .slide.active .notes { display: block; }
+  .notes b { color: #f8fafc; }
+
+  .hud {
+    position: fixed; right: 18px; bottom: 14px; display: flex; gap: 8px; align-items: center;
+    color: #cbd5e1; font-size: 12px; z-index: 20;
+  }
+  .hud button {
+    width: 34px; height: 30px; border-radius: 6px; border: 1px solid #334155; background: #111c2f;
+    color: #e2e8f0; cursor: pointer; font-size: 15px; line-height: 1;
+  }
+  .hud button:hover { background: #1e293b; }
+  .progress { position: fixed; left: 0; top: 0; height: 4px; background: var(--amber); width: 0; z-index: 30; transition: width .15s ease; }
+  .print-hint { position: fixed; left: 18px; bottom: 14px; color: #64748b; font-size: 11px; z-index: 20; }
+
+  @media print {
+    html, body { background: #fff; overflow: visible; height: auto; }
+    .stage { position: static; display: block; }
+    .deck { width: 1280px; height: auto; transform: none !important; }
+    .slide { position: relative; display: flex !important; width: 1280px; height: 720px; break-after: page; page-break-after: always; }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .hud, .progress, .print-hint, .notes { display: none !important; }
+    @page { size: 13.333in 7.5in; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+<main class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide cover active">
+  <p class="eyebrow">SWEG5107 · Software Component Design</p>
+  <h1>Photo Gallery System</h1>
+  <p class="lead">A component-based gallery for exhibitions, weddings, friends, individual and group photos. Free-tier accounts, a Premium subscription, album following with new-photo alerts, published contracts, mediated events and replaceable adapters.</p>
+  <div class="cover-meta">
+    <span><b>Project</b> P11</span>
+    <span><b>Team</b> [Member 1] · [Member 2] · [Member 3] · [Member 4] · [Member 5]</span>
+    <span><b>Repository</b> github.com/[organisation]/photo-gallery-system</span>
+  </div>
+  <div class="cover-foot">15-minute presentation + live demo · [presentation date]</div>
+  <aside class="notes"><b>0:00–0:30.</b> Introduce the team and the project in one sentence: a component-based photo gallery for five album purposes, with upload, sharing, notifications, reporting, a Free tier that upgrades to Premium, and album following. Say that the demo comes after the architecture slides.</aside>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">1 · Project and scope</p><h1>Photos are everywhere. Control is not.</h1></div>
+    <span class="tag">The problem</span>
+  </div>
+  <div class="grid-2" style="flex:1; align-items:start">
+    <div>
+      <ul style="font-size:18px; line-height:1.5; margin-top:8px">
+        <li><strong>Scattered albums.</strong> Photos live in phones, chats and drives; originals are resent to every guest.</li>
+        <li><strong>No access control.</strong> A messaging link cannot be private, expire or be revoked.</li>
+        <li><strong>No evidence.</strong> Owners cannot see how many people viewed or downloaded an album, or how much storage it uses.</li>
+      </ul>
+      <p class="quote">P11 turns that into a small product: upload by purpose, share safely, notify the right people, and report what happened.</p>
+    </div>
+    <div class="card blue">
+      <div class="kicker blue">What the assignment asks for</div>
+      <table style="font-size:14px">
+        <tr><td style="width:30px"><strong>1</strong></td><td>Upload by purpose with automatic thumbnails</td></tr>
+        <tr><td><strong>2</strong></td><td>Public, private and expiring links, plus QR</td></tr>
+        <tr><td><strong>3</strong></td><td>Notifications for photos, shares and comments</td></tr>
+        <tr><td><strong>4</strong></td><td>Gallery report: views, downloads, storage</td></tr>
+      </table>
+      <div style="display:flex; gap:22px; margin-top:18px">
+        <div><div class="big-stat">8</div><div class="stat-label">deployables</div></div>
+        <div><div class="big-stat">6+1</div><div class="stat-label">OpenAPI + AsyncAPI</div></div>
+        <div><div class="big-stat">4</div><div class="stat-label">shared features</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="bottom-note"><b>Out of scope</b> real payments, AI face grouping, native mobile apps, video upload, real-time chat, multi-region deployment and bot detection.</p>
+  <div class="footer"><span>P11 · Photo Gallery System</span><span class="num">2 / 17</span></div>
+  <aside class="notes"><b>0:30–1:30.</b> Keep this short: three pain points, then the four P11 features. Point at the numbers: eight deployables, six OpenAPI contracts plus one AsyncAPI, four shared features. Do not read the table.</aside>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">1 · Project and scope</p><h1>Four features, delivered end to end</h1></div>
+    <span class="tag">What we built</span>
+  </div>
+  <div class="grid-2" style="flex:1">
+    <div class="card blue">
+      <div class="kicker blue">Feature 1</div>
+      <h3>Upload by purpose, thumbnails included</h3>
+      <p>Five purposes: exhibition, wedding, friends, individual, group. Up to 10 files per request (JPEG, PNG, WebP, GIF, AVIF; 15 MB each). The worker writes a 480 px thumbnail and a 1280 px medium WebP.</p>
+      <div class="chips"><span class="chip blue">async</span><span class="chip blue">sharp / libvips</span><span class="chip blue">PENDING → READY</span></div>
+    </div>
+    <div class="card teal">
+      <div class="kicker teal">Feature 2</div>
+      <h3>Public, private, expiring links and QR</h3>
+      <p>Public albums are listed; private albums are owner/admin only. A share token can expire or be revoked, renders a QR PNG and can send an e-mail invitation. Guests open <code>/s/&lt;token&gt;</code> without an account.</p>
+      <div class="chips"><span class="chip teal">token</span><span class="chip teal">expiry → 410</span><span class="chip teal">QR PNG</span></div>
+    </div>
+    <div class="card purple">
+      <div class="kicker purple">Feature 3</div>
+      <h3>Notifications for photos, shares and comments</h3>
+      <p>Domain events feed a separate notification component: in-app inbox plus e-mail. Photos ready or failed, album shared, guest comment, Premium receipt, and an in-app alert to album followers when a photo becomes ready.</p>
+      <div class="chips"><span class="chip purple">5 channels</span><span class="chip purple">in-app + SMTP</span><span class="chip purple">12 tests</span></div>
+    </div>
+    <div class="card amber">
+      <div class="kicker amber">Feature 4</div>
+      <h3>Gallery report: views, downloads, storage</h3>
+      <p>Views and downloads are recorded as events. The report filters by date, purpose and album, aggregates totals and per-album rows, and exports a print-ready PDF or an Excel workbook.</p>
+      <div class="chips"><span class="chip amber">202 Accepted</span><span class="chip amber">PDF + XLSX</span><span class="chip amber">12 tests</span></div>
+    </div>
+  </div>
+  <div class="footer"><span>Shared: auth (3 roles) · notification · report · payment (Premium, sandbox) · extensions: Free limits + Premium, following</span><span class="num">3 / 17</span></div>
+  <aside class="notes"><b>1:30–3:00.</b> One sentence per feature, then move on. Emphasise that features 1 and 3 cross the sync/async boundary, and that feature 4 is a separate component, not a page in the web app. Mention the two extensions in the footer: every account starts on the Free tier (10 albums, 500 photos per album) and Premium lifts both caps; followers get an in-app alert when a photo is added.</aside>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">1 · Project and scope</p><h1>What you will see in the demo</h1></div>
+    <span class="tag">Demo map</span>
+  </div>
+  <div class="timeline">
+    <div class="step"><div class="when">Step 1</div><h3>Sign in</h3><p>Owner <code>meron@gallery.local</code>. Three seeded roles: owner, viewer, admin.</p></div>
+    <div class="step"><div class="when">Step 2</div><h3>Create an album</h3><p>Purpose <em>wedding</em>, private visibility. Upload three photos.</p></div>
+    <div class="step"><div class="when">Step 3</div><h3>Watch the worker</h3><p>Grid shows <code>PENDING</code>, then thumbnails; the medium variant is used for the lightbox.</p></div>
+    <div class="step"><div class="when">Step 4</div><h3>Share + QR</h3><p>Expiring link, copy URL, show the QR PNG. Open it as a guest.</p></div>
+  </div>
+  <div class="timeline">
+    <div class="step" style="border-color:var(--green)"><div class="when">Step 5</div><h3>Guest comment</h3><p>No account. The album owner receives an in-app notification and an e-mail in MailHog.</p></div>
+    <div class="step" style="border-color:var(--teal)"><div class="when">Step 6</div><h3>Follow + new photo</h3><p>Sign in as viewer, paste the invitation link, follow, receive an <code>album.new_photo</code> alert, unfollow.</p></div>
+    <div class="step" style="border-color:var(--amber)"><div class="when">Step 7</div><h3>Free cap → Premium</h3><p>11th album returns 402; upgrade on <code>/account</code> via mock checkout; chip shows Premium.</p></div>
+    <div class="step" style="border-color:var(--red)"><div class="when">Step 8</div><h3>Report, admin</h3><p>Filter by purpose, export PDF and XLSX; admin sees every owner's albums and changes a role.</p></div>
+  </div>
+  <p class="note" style="margin-top:14px">If the live demo fails, the same flows are covered by the 15-test integration suite; its log is in <code>docs/evidence/integration-tests.log</code>.</p>
+  <div class="grid-3" style="margin-top:18px">
+    <div class="card blue" style="padding:10px 14px"><div class="kicker blue">Owner</div><p style="margin:0"><code>meron@gallery.local</code></p></div>
+    <div class="card teal" style="padding:10px 14px"><div class="kicker teal">Viewer</div><p style="margin:0"><code>viewer@gallery.local</code></p></div>
+    <div class="card amber" style="padding:10px 14px"><div class="kicker amber">Admin</div><p style="margin:0"><code>admin@gallery.local</code></p></div>
+  </div>
+  <p class="note" style="margin-top:6px">All three seeded accounts use <code>Password123!</code>. Change them in <code>packages/db/src/seed.ts</code> before a public deployment.</p>
+  <div class="footer"><span>Demo part 1: steps 1–4 · Demo part 2: steps 5–8</span><span class="num">4 / 17</span></div>
+  <aside class="notes"><b>3:00–3:45.</b> Set expectations: the demo part 1 covers steps 1–4; part 2 covers guest comment, following with a follower alert, the Free-tier 402 and Premium upgrade, report exports and the admin view. Switch to the browser for part 1 after slide 8.</aside>
+</section>
+
+<!-- 5 -->
+<section class="slide" style="padding:28px 56px 46px">
+  <div class="slide-head" style="margin-bottom:6px">
+    <div><p class="eyebrow">2 · Architecture</p><h2 style="font-size:26px; margin:0">Eight deployables, one contract-first system</h2></div>
+    <span class="tag">UML component diagram</span>
+  </div>
+  <div class="diagram-wrap">
+    <img src="../diagrams/component-diagram.svg" alt="UML component diagram with provided and required interfaces">
+  </div>
+  <p class="diagram-caption">Balls are provided interfaces, sockets are required interfaces. Purple is the mediated event bus; amber boxes are replaceable adapters. Full-size SVG, draw.io and PNG are in <code>docs/diagrams/</code>.</p>
+  <div class="footer"><span>7 backend components · 1 web client · 4 infrastructure containers</span><span class="num">5 / 17</span></div>
+  <aside class="notes"><b>3:45–5:15.</b> Walk the diagram in one direction: web on top, seven services, event bus and three adapters. Say the two integration rules: REST for reads, events for side effects. Point out that no table is shared. Payment reads the account and upgrades its tier through <code>IUserDir</code>; following lives behind <code>IAlbums</code> and the follower list is read through <code>IAlbumFacts</code>.</aside>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">2 · Architecture</p><h1>Seven components, one thin client</h1></div>
+    <span class="tag">Responsibilities</span>
+  </div>
+  <div class="grid-4" style="flex:1">
+    <div class="card blue"><div class="kicker blue">:4010 · Auth</div><h3>Identity, roles &amp; tiers</h3><p>Register, login, JWT, directory, role and tier changes. Owns <code>User</code>.</p></div>
+    <div class="card teal"><div class="kicker teal">:4011 · Album</div><h3>Albums, sharing &amp; follows</h3><p>Lifecycle, visibility, share tokens, QR, comments, follow lists. Owns <code>Album</code>, <code>ShareLink</code>, <code>Comment</code>, <code>AlbumFollow</code>.</p></div>
+    <div class="card blue"><div class="kicker blue">:4012 · Upload</div><h3>Bytes &amp; metadata</h3><p>Multipart validation, 500-photo cap, object storage, file delivery. Owns <code>Photo</code>.</p></div>
+    <div class="card teal"><div class="kicker teal">:4013 · Worker</div><h3>Image pipeline</h3><p>Consumes uploads, writes thumbnail and medium WebP. Owns no table.</p></div>
+    <div class="card purple"><div class="kicker purple">:4014 · Notification</div><h3>Inbox &amp; e-mail</h3><p>Consumes five event channels, renders templates, alerts followers. Owns <code>Notification</code>.</p></div>
+    <div class="card amber"><div class="kicker amber">:4015 · Report</div><h3>Activity &amp; exports</h3><p>Records VIEW/DOWNLOAD, aggregates, exports PDF/XLSX. Owns <code>ActivityEvent</code>.</p></div>
+    <div class="card red"><div class="kicker red">:4016 · Payment</div><h3>Premium subscriptions</h3><p>Publishes the plan, records sandbox checkout, upgrades the tier. Owns <code>Payment</code>.</p></div>
+    <div class="card green"><div class="kicker green">:3000 · Web</div><h3>Next.js client</h3><p>Albums, <code>/account</code>, <code>/following</code>, invite entry, checkout; no database of its own.</p></div>
+  </div>
+  <div class="footer"><span>One PostgreSQL instance · one owner per table · no cross-component SQL</span><span class="num">6 / 17</span></div>
+  <aside class="notes"><b>5:15–6:30.</b> Do not read every card. Pick the split that matters: Auth is the root and owns roles and tiers, Album owns visibility and follows, Upload owns bytes and the 500-photo cap, Worker has no table, Notification fans out to followers, Report only stores events, Payment is the optional Premium adapter, Web is thin.</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">2 · Architecture</p><h1>Contracts are executable, not decorative</h1></div>
+    <span class="tag">OpenAPI + AsyncAPI</span>
+  </div>
+  <div class="grid-2" style="flex:1; align-items:start">
+    <div>
+      <div class="grid-3" style="gap:10px">
+        <div class="card blue" style="padding:12px 14px"><div class="kicker blue">Auth</div><div class="big-stat" style="font-size:28px">10</div><div class="stat-label">paths</div></div>
+        <div class="card teal" style="padding:12px 14px"><div class="kicker teal">Album</div><div class="big-stat" style="font-size:28px">19</div><div class="stat-label">paths</div></div>
+        <div class="card blue" style="padding:12px 14px"><div class="kicker blue">Upload</div><div class="big-stat" style="font-size:28px">7</div><div class="stat-label">paths</div></div>
+        <div class="card purple" style="padding:12px 14px"><div class="kicker purple">Notification</div><div class="big-stat" style="font-size:28px">6</div><div class="stat-label">paths</div></div>
+        <div class="card amber" style="padding:12px 14px"><div class="kicker amber">Report</div><div class="big-stat" style="font-size:28px">5</div><div class="stat-label">paths</div></div>
+        <div class="card red" style="padding:12px 14px"><div class="kicker red">Payment</div><div class="big-stat" style="font-size:28px">5</div><div class="stat-label">paths</div></div>
+      </div>
+      <div class="card purple" style="margin-top:12px; padding:12px 16px">
+        <div class="kicker purple">AsyncAPI 2.6.0</div>
+        <p style="margin:0"><strong>5 channels · 2 queues · 5 messages.</strong> Channel names, payloads and consumers match the routing table in <code>packages/common/src/events.ts</code>.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="kicker blue">Three enforcement layers</div>
+      <ol style="padding-left:20px; margin:0; font-size:15px; line-height:1.45; color:var(--muted)">
+        <li><strong>Validate the documents.</strong> <code>npm run validate:contracts</code> parses all seven files, resolves every <code>$ref</code> and checks required fields.</li>
+        <li><strong>Validate live responses.</strong> The integration suite checks each response against the schema of the route that produced it, including 401/403/404.</li>
+        <li><strong>Check the event mapping.</strong> The AsyncAPI file is compared with <code>EVENT_CHANNELS</code> and <code>ROUTING</code>.</li>
+      </ol>
+      <div style="display:flex; gap:26px; margin-top:18px">
+        <div><div class="big-stat">252</div><div class="stat-label">refs resolved</div></div>
+        <div><div class="big-stat">7</div><div class="stat-label">contract files</div></div>
+        <div><div class="big-stat">52</div><div class="stat-label">REST paths</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="bottom-note"><b>Why it matters</b> a renamed field or a removed property breaks the build, not the live demo.</p>
+  <div class="footer"><span>TypeScript DTOs in <code>packages/contracts</code> are the single source of truth</span><span class="num">7 / 17</span></div>
+  <aside class="notes"><b>6:30–7:30.</b> The point is not the path counts; it is that a renamed field breaks the build. Mention the 52 REST paths, the 252 resolved references and the live-response validation. This is what makes the component boundaries testable.</aside>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">2 · Architecture</p><h1>One upload, two boundaries</h1></div>
+    <span class="tag">Synchronous → asynchronous</span>
+  </div>
+  <div class="lane-label">Synchronous request — the browser waits only for metadata</div>
+  <div class="flow">
+    <div class="flow-box"><div class="t">Web</div><div class="n">POST /albums/:id/photos</div><div class="d">multipart + JWT</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box"><div class="t">Upload :4012</div><div class="n">validate + cap + store original</div><div class="d">ownership and owner tier via IAlbumFacts</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box"><div class="t">PostgreSQL</div><div class="n">Photo rows</div><div class="d">status PENDING</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box" style="border-color:#c7dcf7; background:var(--blue-soft)"><div class="t">Response</div><div class="n">201 · PENDING</div><div class="d">thumbnailUrl = null</div></div>
+  </div>
+  <div class="lane-label">Asynchronous work — retries, no user waiting</div>
+  <div class="flow">
+    <div class="flow-box" style="border-color:#dcccf8; background:var(--purple-soft)"><div class="t">Event bus</div><div class="n">gallery.photo.uploaded</div><div class="d">BullMQ queue image</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box"><div class="t">Worker :4013</div><div class="n">sharp / libvips</div><div class="d">480 px + 1280 px WebP</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box"><div class="t">Upload</div><div class="n">PATCH photo READY</div><div class="d">width, height, keys</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box" style="border-color:#bfe5dc; background:var(--teal-soft)"><div class="t">Event bus</div><div class="n">gallery.photo.processed</div><div class="d">notification queue</div></div>
+  </div>
+  <div class="grid-3" style="margin-top:8px">
+    <div class="card purple" style="padding:10px 14px"><strong>Idempotent worker</strong><p style="margin:2px 0 0">A READY photo is skipped; deterministic job ids stop duplicate notifications.</p></div>
+    <div class="card amber" style="padding:10px 14px"><strong>Bounded failure</strong><p style="margin:2px 0 0">Three attempts with backoff; a decode error becomes FAILED + <code>photo.failed</code>.</p></div>
+    <div class="card green" style="padding:10px 14px"><strong>UI feedback</strong><p style="margin:2px 0 0">The grid polls while PENDING; the inbox shows the result.</p></div>
+  </div>
+  <div class="footer"><span>Full sequence diagram: <code>docs/diagrams/workflow-2-component-interaction.svg</code></span><span class="num">8 / 17</span></div>
+  <aside class="notes"><b>7:30–8:30.</b> This is the slide to slow down on. Upload checks ownership and the owner's tier through <code>IAlbumFacts</code>; on Free, a batch that would pass 500 photos is refused whole with 402 before anything is stored. The request ends at 201 with PENDING; everything after the event bus is asynchronous: the worker writes variants, updates READY and publishes <code>photo.processed</code>, which becomes the owner's <code>photo.ready</code> and an in-app <code>album.new_photo</code> for each follower.</aside>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">3 · Shared features</p><h1>Authentication is one component, three roles</h1></div>
+    <span class="tag">Auth &amp; access control</span>
+  </div>
+  <div class="grid-2" style="flex:1; align-items:start">
+    <div>
+      <table>
+        <tr><th>Capability</th><th class="center">Guest</th><th class="center">Viewer</th><th class="center">Owner</th><th class="center">Admin</th></tr>
+        <tr><td>Public / shared album</td><td class="center yes">yes</td><td class="center yes">yes</td><td class="center yes">yes</td><td class="center yes">yes</td></tr>
+        <tr><td>Comment</td><td class="center yes">yes</td><td class="center yes">yes</td><td class="center yes">yes</td><td class="center yes">yes</td></tr>
+        <tr><td>Create album / upload</td><td class="center no">no</td><td class="center no">no</td><td class="center">own</td><td class="center">any</td></tr>
+        <tr><td>Share / revoke links</td><td class="center no">no</td><td class="center no">no</td><td class="center">own</td><td class="center">any</td></tr>
+        <tr><td>Read report</td><td class="center no">no</td><td class="center no">no</td><td class="center">own</td><td class="center">all</td></tr>
+        <tr><td>Follow albums · get new-photo alerts</td><td class="center no">no</td><td class="center yes">yes</td><td class="center yes">yes</td><td class="center yes">yes</td></tr>
+        <tr><td>Upgrade on <code>/account</code> (Free → Premium)</td><td class="center no">no</td><td class="center yes">yes</td><td class="center yes">yes</td><td class="center yes">yes</td></tr>
+        <tr><td>Manage users</td><td class="center no">no</td><td class="center no">no</td><td class="center no">no</td><td class="center yes">yes</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="card blue" style="margin-bottom:12px">
+        <div class="kicker blue">Session model</div>
+        <p><strong>HS256 JWT</strong>, 7-day expiry, claims <code>sub</code>, <code>email</code>, <code>role</code>. Every service verifies locally; no session table and no per-request call to Auth. Each account also has a <code>tier</code> (<code>FREE</code> default, <code>PREMIUM</code>) and <code>premiumSince</code>.</p>
+      </div>
+      <div class="card teal" style="margin-bottom:12px">
+        <div class="kicker teal">Two guards</div>
+        <p><code>requireAuth</code> for user routes; <code>optionalAuth</code> for public album and share routes. Internal calls use <code>x-internal-key</code> and are excluded from the browser client.</p>
+      </div>
+      <div class="card amber">
+        <div class="kicker amber">Trade-off, stated openly</div>
+        <p>A shared secret means any holder can mint a token. For the course this is acceptable; production would use asymmetric keys or an identity provider, and httpOnly cookies instead of <code>localStorage</code>.</p>
+      </div>
+    </div>
+  </div>
+  <p class="bottom-note"><b>Tested at every boundary</b> 401 for a missing token, 403 for a forbidden role or another owner's payment, 402 <code>PREMIUM_REQUIRED</code> at a Free limit, 410 for an expired share link.</p>
+  <div class="footer"><span>Self-registration creates OWNER or VIEWER on the FREE tier · ADMIN is assigned by an administrator</span><span class="num">9 / 17</span></div>
+  <aside class="notes"><b>8:30–9:15.</b> Show the role matrix, then the session model. Be honest about the shared-secret and localStorage trade-offs; the report documents them. Mention that ownership is checked in the component that owns the resource. Any signed-in account starts Free (10 albums, 500 photos per album) and Premium is granted only by the payment component calling Auth's internal tier route, which the browser cannot reach.</aside>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">3 · Shared features</p><h1>Notification and report are separate components</h1></div>
+    <span class="tag">Events in, evidence out</span>
+  </div>
+  <div class="grid-2" style="flex:1">
+    <div class="card purple">
+      <div class="kicker purple">Notification · :4014</div>
+      <h3>Five channels, two delivery paths</h3>
+      <ul style="font-size:15px; color:var(--muted); line-height:1.45">
+        <li><code>photo.processed</code> → owner <code>photo.ready</code>; followers get <code>album.new_photo</code></li>
+        <li><code>album.shared</code> → owner + recipient</li>
+        <li><code>comment.created</code> → album owner</li>
+        <li><code>payment.succeeded</code> → Premium receipt</li>
+      </ul>
+      <p style="font-size:14px">Pure templates in <code>messages.ts</code>; in-app row plus e-mail through the <code>IEmail</code> port. Follower alerts are in-app only, read from <code>IAlbumFacts</code>.</p>
+      <div class="chips"><span class="chip purple">5 channels</span><span class="chip purple">12 unit tests</span><span class="chip purple">MailHog :8025</span></div>
+    </div>
+    <div class="card amber">
+      <div class="kicker amber">Report · :4015</div>
+      <h3>Record cheaply, report richly</h3>
+      <ul style="font-size:15px; color:var(--muted); line-height:1.45">
+        <li><code>POST /events</code> → 202 Accepted</li>
+        <li>Filters: date range, purpose, album</li>
+        <li>Totals + per-album + per-purpose + per-day</li>
+        <li><code>GET /reports/gallery/export?format=pdf|xlsx</code></li>
+      </ul>
+      <p style="font-size:14px">The component owns only <code>ActivityEvent</code>; album titles and photo storage come from <code>IAlbumFacts</code> and <code>IPhotoFacts</code>. Invalid filters return 400 before any lookup.</p>
+      <div class="chips"><span class="chip amber">202 Accepted</span><span class="chip amber">PDF + XLSX</span><span class="chip amber">12 unit tests</span></div>
+    </div>
+  </div>
+  <p class="bottom-note"><b>Demo part 2</b> guest comment → inbox + MailHog; follow an album → new-photo alert; report filter → PDF and XLSX.</p>
+  <div class="footer"><span>Both components are exercised by the 15-test integration flow</span><span class="num">10 / 17</span></div>
+  <aside class="notes"><b>9:15–10:15.</b> The theme is separation: notification never knows who produced the event; report never reads album or photo tables. Point at the interfaces. On <code>READY</code>, Notification asks <code>IAlbumFacts</code> for the album title and its followers and writes an in-app <code>album.new_photo</code> row for each follower except the owner. Then say demo part 2 will show the inbox, the follower alert and the two exports.</aside>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">3 · Shared features</p><h1>Payment is a port: Premium lifts the Free limits</h1></div>
+    <span class="tag">Optional for P11 · subscription</span>
+  </div>
+  <div style="display:flex; align-items:flex-start; gap:26px; flex:1">
+    <div style="flex:1.15">
+      <div class="flow" style="margin:0 0 16px">
+        <div class="flow-box" style="border-color:#f3c7d1; background:var(--red-soft)"><div class="t">Web · /account</div><div class="n">IPayments</div><div class="d">POST /payments</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><div class="t">Payment :4016</div><div class="n">plan + record</div><div class="d">PENDING payment</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box" style="border-color:#dcccf8; background:var(--purple-soft)"><div class="t">Port</div><div class="n">IPayProvider</div><div class="d">replaceable adapter</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card green"><div class="kicker green">mock · default</div><h3>Local checkout</h3><p>Returns <code>/checkout/&lt;id&gt;</code> and confirms immediately. The demo and tests need no network.</p></div>
+        <div class="card amber"><div class="kicker amber">chapa · sandbox</div><h3>Real API shape</h3><p>Maps the provider response into the same <code>PaymentDto</code>; selected with <code>PAYMENT_PROVIDER=chapa</code>.</p></div>
+      </div>
+    </div>
+    <div style="flex:.85">
+      <div class="card blue" style="margin-bottom:12px">
+        <div class="kicker blue">Plan and upgrade</div>
+        <p style="font-size:15px"><code>GET /payments/plan</code> → PREMIUM · 25,000 cents ETB · Free limits 10 albums / 500 photos</p>
+        <p style="font-size:14px">The price is set server-side in env. Confirm is idempotent and calls <code>PATCH /internal/users/:id/tier</code> through <code>IUserDir</code> before marking <code>SUCCEEDED</code>; a second purchase returns 409.</p>
+      </div>
+      <div class="card teal">
+        <div class="kicker teal">Why include it?</div>
+        <p style="font-size:14px">A second replaceable adapter and event consumer, and a real upgrade path for the 402 <code>PREMIUM_REQUIRED</code> limits. No card data is stored.</p>
+      </div>
+    </div>
+  </div>
+  <p class="bottom-note"><b>Flow</b> Free limit → 402 <code>PREMIUM_REQUIRED</code> → <code>/account</code> → mock or Chapa sandbox checkout → <code>SUCCEEDED</code> → tier <code>PREMIUM</code> + in-app receipt.</p>
+  <div class="footer"><span>5 unit tests · plan, 402 caps, checkout, idempotent confirm, tier upgrade, 409 and receipt covered by 15 integration tests and 45 smoke checks</span><span class="num">11 / 17</span></div>
+  <aside class="notes"><b>10:15–10:45.</b> P11 lists payment as optional. It is used here for the Premium subscription: the Free tier allows 10 albums and 500 photos per album, enforced in Album and Upload. The 11th album or an overflow batch returns 402 pointing at <code>/account</code>. The plan price comes from the server, the mock provider confirms locally, and confirmation upgrades the tier through Auth's internal route before publishing <code>payment.succeeded</code>. Chapa is the same port on sandbox only.</aside>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">4 · Tools and evidence</p><h1>Five tools, every output committed</h1></div>
+    <span class="tag">Deliverable 3</span>
+  </div>
+  <table style="font-size:15px">
+    <tr><th style="width:22%">Tool</th><th style="width:40%">What it produced</th><th>Where it lives</th></tr>
+    <tr><td><strong>GitHub</strong></td><td>Monorepo, branches, pull requests, reviewable history</td><td><code>README.md</code>, commit log</td></tr>
+    <tr><td><strong>GitHub Actions</strong></td><td><code>quality</code> → <code>integration</code> ∥ <code>docker</code> on every push</td><td><code>.github/workflows/ci.yml</code></td></tr>
+    <tr><td><strong>draw.io</strong> <span class="note">(Visio substitute)</span></td><td>4 workflows + 2 UML diagrams; editable <code>.drawio</code>, SVG, 2× PNG</td><td><code>docs/diagrams/</code></td></tr>
+    <tr><td><strong>Trello</strong></td><td>3 sprints, 4 lists, 35 cards, 212/220 checklist items</td><td><code>docs/tools/trello/</code></td></tr>
+    <tr><td><strong>Colab</strong> <span class="note">(pandas / NumPy)</span></td><td>Executed notebook, 3,290 events, 4 charts, aggregate CSVs</td><td><code>docs/tools/colab/</code></td></tr>
+  </table>
+  <p class="note" style="margin-top:8px">Visio, Power BI, Jira and Figma were considered and are documented as not chosen; the report states why. The diagrams are generated from scripts, so the editable source, SVG and PNG cannot drift apart.</p>
+  <p class="bottom-note"><b>All five outputs are committed</b> none of these claims depends on a screenshot alone; every file is in the repository.</p>
+  <div class="footer"><span>Regenerate with <code>npm run diagrams</code>, <code>npm run trello</code>, <code>npm run data</code></span><span class="num">12 / 17</span></div>
+  <aside class="notes"><b>10:45–11:30.</b> Name the five tools and point at the outputs. The draw.io point matters: Visio was unavailable, so the four required workflows are produced in diagrams.net with editable sources. Do not claim tools the team did not use.</aside>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">4 · Tools and evidence</p><h1>Reuse is a design decision, not a shortcut</h1></div>
+    <span class="tag">Chapter 5 criteria</span>
+  </div>
+  <div class="grid-2" style="flex:1; align-items:start">
+    <div>
+      <div class="chips" style="margin-bottom:12px">
+        <span class="chip blue">functional fit</span><span class="chip teal">quality attributes</span><span class="chip amber">licence &amp; cost</span><span class="chip purple">maturity</span><span class="chip red">integration effort</span><span class="chip">replaceability</span>
+      </div>
+      <table style="font-size:13.5px">
+        <tr><th>Reused</th><th>Role</th><th>Why</th></tr>
+        <tr><td><strong>sharp / libvips</strong></td><td>Image pipeline</td><td>Fast, EXIF-aware, Apache-2.0</td></tr>
+        <tr><td><strong>MinIO (S3)</strong></td><td>Object storage</td><td>Standard API; S3-compatible</td></tr>
+        <tr><td><strong>Redis + BullMQ</strong></td><td>Event bus</td><td>Durable queues, retries, small footprint</td></tr>
+        <tr><td><strong>Express / Zod / Prisma</strong></td><td>HTTP, validation, DB</td><td>Small surface, typed, reviewable migrations</td></tr>
+        <tr><td><strong>pdfkit / ExcelJS</strong></td><td>Exports</td><td>No headless browser; permissive licences</td></tr>
+        <tr><td><strong>qrcode / bcrypt / JWT</strong></td><td>Commodity helpers</td><td>Security-sensitive; do not re-implement</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="card blue" style="margin-bottom:12px">
+        <div class="kicker blue">Composition style</div>
+        <h3>Hierarchical reads, event-driven writes</h3>
+        <p>Reads assemble a response through fact interfaces (<code>IAlbumFacts</code>, <code>IPhotoFacts</code>). Writes publish domain events and do not know their consumers.</p>
+      </div>
+      <div class="card purple" style="margin-bottom:12px">
+        <div class="kicker purple">Integration pattern</div>
+        <h3>Mediated, loosely coupled events</h3>
+        <p><code>ROUTING</code> maps a channel to consumer queues. Adding an audit consumer is a routing-table change, not a producer change.</p>
+      </div>
+      <div class="card teal">
+        <div class="kicker teal">Ports and adapters</div>
+        <p><code>IObjectStore</code> (MinIO/S3), <code>IEmail</code> (console/SMTP), <code>IPayProvider</code> (mock/Chapa) are selected by environment variables.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Trade-offs documented: BullMQ routing model, shared JWT secret, single PostgreSQL</span><span class="num">13 / 17</span></div>
+  <aside class="notes"><b>11:30–12:15.</b> The Chapter 5 criteria are the vocabulary here. Give one concrete justification (sharp) and one trade-off (BullMQ is a job queue, not a broker). Then state the composition style in one sentence.</aside>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">5 · Quality</p><h1>Tests follow the component boundaries</h1></div>
+    <span class="tag">Evidence</span>
+  </div>
+  <div class="grid-4" style="margin-bottom:14px">
+    <div class="card blue"><div class="big-stat">70</div><div class="stat-label">unit tests · 8 workspaces</div></div>
+    <div class="card teal"><div class="big-stat">15</div><div class="stat-label">integration / contract</div></div>
+    <div class="card amber"><div class="big-stat">45</div><div class="stat-label">smoke checks</div></div>
+    <div class="card purple"><div class="big-stat">252</div><div class="stat-label">contract refs resolved</div></div>
+  </div>
+  <div class="grid-2" style="flex:1; align-items:start">
+    <div>
+      <div class="card">
+        <div class="kicker blue">CI on every push and pull request</div>
+        <div class="flow" style="margin:6px 0 0">
+          <div class="flow-box" style="border-color:#c7dcf7; background:var(--blue-soft)"><div class="t">Gate</div><div class="n">quality</div><div class="d">typecheck · contracts · 70 unit · compose</div></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box"><div class="t">Parallel</div><div class="n">integration</div><div class="d">Postgres + Redis · 15 tests</div></div>
+          <div class="flow-box"><div class="t">Parallel</div><div class="n">docker</div><div class="d">8 images · Buildx cache</div></div>
+        </div>
+      </div>
+      <p class="note" style="margin-top:10px">The integration suite is scenario-based: upload → thumbnail → share → comment → follow/invite → follower alert → Premium checkout and tier upgrade → 402 caps → report exports → access control. A green run is a rehearsal of the demo.</p>
+    </div>
+    <div class="card teal">
+      <div class="kicker teal">What the tests prove</div>
+      <ul style="font-size:14.5px; color:var(--muted); line-height:1.45">
+        <li>Thumbnail magic bytes and width ≤ 480; medium variant exists.</li>
+        <li>Expiry returns 410; revoked links fail; QR PNG signature is valid.</li>
+        <li>Owner and admin notifications arrive; followers get <code>album.new_photo</code> (owner excluded).</li>
+        <li>Free 10-album and 500-photo caps return 402; Premium lifts both.</li>
+        <li>Invitation follow stores a view URL; mock Premium checkout upgrades the tier; duplicate 409.</li>
+        <li>Report filters, 400/404 rules, PDF and XLSX bodies are non-empty.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>Logs: <code>docs/evidence/</code> · rerun with <code>npm test</code>, <code>npm run test:integration</code>, <code>node scripts/smoke.mjs</code></span><span class="num">14 / 17</span></div>
+  <aside class="notes"><b>12:15–13:00.</b> The numbers are verifiable: 70 unit tests across eight workspaces, 15 integration tests against seven live components, 45 smoke checks, 252 contract references resolved. Point at the evidence folder. Do not claim the CI badge is green until the repository is pushed.</aside>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">5 · Quality</p><h1>The data analysis answers the owner's question</h1></div>
+    <span class="tag">Python in Colab</span>
+  </div>
+  <div style="display:flex; gap:24px; flex:1; align-items:center">
+    <div style="flex:1.05">
+      <img src="../tools/colab/figures/activity-by-purpose.png" alt="Views and downloads per album purpose" style="width:100%; border:1px solid var(--line); border-radius:10px">
+      <p class="note" style="margin-top:6px">Synthetic dataset, seed 42: 6 albums, 176 photos, 3,290 events over 60 days. The notebook is executed and committed.</p>
+    </div>
+    <div style="flex:.95">
+      <div class="grid-2" style="gap:10px">
+        <div class="card blue"><div class="big-stat" style="font-size:30px">2,704</div><div class="stat-label">views</div></div>
+        <div class="card teal"><div class="big-stat" style="font-size:30px">586</div><div class="stat-label">downloads · 21.7%</div></div>
+        <div class="card amber"><div class="big-stat" style="font-size:30px">970</div><div class="stat-label">top album views</div></div>
+        <div class="card purple"><div class="big-stat" style="font-size:30px">662 MB</div><div class="stat-label">ready originals</div></div>
+      </div>
+      <ul style="font-size:14px; color:var(--muted); line-height:1.45; margin-top:12px">
+        <li>Exhibition is the most active purpose (1,006 views).</li>
+        <li>The wedding album is the single most-viewed album.</li>
+        <li>Average original is 3.8 MB, which justifies mandatory thumbnails.</li>
+        <li>The report filters mirror these group-bys: date, purpose, album.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>Notebook: <code>docs/tools/colab/Gallery_Report_Analysis.ipynb</code></span><span class="num">15 / 17</span></div>
+  <aside class="notes"><b>13:00–13:45.</b> Explain that the dataset is synthetic and mirrors the live schema. The chart shows views by purpose; the numbers on the right are the findings that changed the report filters and made thumbnails mandatory.</aside>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="slide-head">
+    <div><p class="eyebrow">5 · Quality</p><h1>What we would do next</h1></div>
+    <span class="tag">Limitations, stated</span>
+  </div>
+  <div class="grid-2" style="flex:1; align-items:start">
+    <div class="card amber">
+      <div class="kicker amber">Known limitations</div>
+      <ul style="font-size:15px; color:var(--muted); line-height:1.45">
+        <li>Payment is sandbox/mock only; no real money moves, and Premium does not renew or expire.</li>
+        <li>The JWT secret is shared; production needs asymmetric keys or an IdP.</li>
+        <li>The web client stores the token in <code>localStorage</code>.</li>
+        <li>One PostgreSQL instance; no circuit breaker yet.</li>
+        <li>Out of scope: AI face grouping, video, mobile apps, real-time chat.</li>
+      </ul>
+    </div>
+    <div class="card green">
+      <div class="kicker green">Next iteration</div>
+      <ul style="font-size:15px; color:var(--muted); line-height:1.45">
+        <li>Identity provider + httpOnly cookies + CSRF.</li>
+        <li>Managed PostgreSQL and object-storage lifecycle rules.</li>
+        <li>Observability: traces across REST and queue jobs.</li>
+        <li>An audit consumer added only to the routing table.</li>
+        <li>Signed URLs for downloads instead of the file proxy.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="quote" style="margin-top:10px">The project stays small in features and strong in technical quality: every boundary is a contract, a test or a documented trade-off.</p>
+  <div class="footer"><span>No half-implemented features · limitations are in Section 1.4 and 5.5 of the report</span><span class="num">16 / 17</span></div>
+  <aside class="notes"><b>13:45–14:30.</b> Be direct about limitations. Then give the next steps in one breath. This slide protects the team in questions: the weaknesses are known and bounded, not hidden.</aside>
+</section>
+
+<!-- 17 -->
+<section class="slide cover">
+  <p class="eyebrow">Questions · live demo continues</p>
+  <h1>Thank you.</h1>
+  <p class="lead">Repository: github.com/[organisation]/photo-gallery-system<br>Demo owner: <b>meron@gallery.local</b> · password <b>Password123!</b> · <code>/account</code> shows tier and usage</p>
+  <div class="cover-meta">
+    <span><b>Docs</b> docs/Project-Report.pdf</span>
+    <span><b>Slides</b> docs/presentation/slides.pdf</span>
+    <span><b>Evidence</b> docs/evidence/</span>
+  </div>
+  <div class="cover-foot">SWEG5107 · Software Component Design · [presentation date]</div>
+  <aside class="notes"><b>14:30–15:00.</b> Close, then invite questions. If the demo is still live, keep the album page open. Have the report PDF and the evidence folder ready to show. Do not read the slide.</aside>
+</section>
+
+</main>
+</div>
+
+<div class="progress" id="progressBar"></div>
+<div class="hud">
+  <button id="prev" title="Previous (←)">‹</button>
+  <span id="counter">1 / 17</span>
+  <button id="next" title="Next (→)">›</button>
+  <button id="notesBtn" title="Toggle speaker notes (N)">N</button>
+  <button id="printBtn" title="Print / save as PDF">⎙</button>
+</div>
+<div class="print-hint">← → navigate · N notes · F fullscreen · P print</div>
+
+<script>
+  const deck = document.getElementById('deck');
+  const slides = Array.from(deck.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  const bar = document.getElementById('progressBar');
+  let index = 0;
+
+  function fit() {
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    deck.style.transform = `scale(${scale})`;
+  }
+
+  function show(next, updateHash = true) {
+    index = Math.max(0, Math.min(slides.length - 1, next));
+    slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+    counter.textContent = `${index + 1} / ${slides.length}`;
+    bar.style.width = `${((index + 1) / slides.length) * 100}%`;
+    if (updateHash) history.replaceState(null, '', `#${index + 1}`);
+  }
+
+  document.getElementById('next').addEventListener('click', () => show(index + 1));
+  document.getElementById('prev').addEventListener('click', () => show(index - 1));
+  document.getElementById('notesBtn').addEventListener('click', () => deck.classList.toggle('show-notes'));
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+  document.addEventListener('keydown', (event) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); show(index + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); show(index - 1); }
+    else if (event.key === 'Home') { event.preventDefault(); show(0); }
+    else if (event.key === 'End') { event.preventDefault(); show(slides.length - 1); }
+    else if (event.key.toLowerCase() === 'n') { deck.classList.toggle('show-notes'); }
+    else if (event.key.toLowerCase() === 'f') {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    } else if (event.key.toLowerCase() === 'p') { event.preventDefault(); window.print(); }
+  });
+
+  const fromHash = Number(location.hash.replace('#', ''));
+  if (Number.isFinite(fromHash) && fromHash >= 1) index = Math.min(fromHash - 1, slides.length - 1);
+  window.addEventListener('resize', fit);
+  fit();
+  show(index, false);
+</script>
+</body>
+</html>

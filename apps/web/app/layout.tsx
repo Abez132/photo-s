@@ -34,17 +34,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <div className="promo-banner">
-          <div className="shell promo-inner">
-            <span>
-              <span className="promo-dot" aria-hidden />
-              Custom album purposes, QR sharing and PDF reports are here.
-            </span>
-            <Link href="/register" className="promo-link">
-              Start free →
-            </Link>
-          </div>
-        </div>
         <AuthProvider>
           <Nav />
           <main>{children}</main>
@@ -79,19 +68,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                     <li><Link href="/login">Sign in</Link></li>
                   </ul>
                 </div>
-                <div className="footer-col">
-                  <h4>System</h4>
-                  <ul>
-                    <li><Link href="/admin">Admin</Link></li>
-                    <li><span className="mono">OpenAPI + AsyncAPI</span></li>
-                    <li><span className="mono">7 components</span></li>
-                    <li><span className="mono">Docker Compose</span></li>
-                  </ul>
-                </div>
-              </div>
-              <div className="footer-bottom">
-                <span>Photo Gallery System · SWEG5107 Software Component Design</span>
-                <span>Free tier: 10 albums · 500 photos each · Premium lifts both</span>
               </div>
             </div>
           </footer>

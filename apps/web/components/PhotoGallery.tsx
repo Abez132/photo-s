@@ -146,39 +146,81 @@ export function PhotoGallery({
                   {canManage ? (
                     <button
                       type="button"
-                      className="tile-action"
+                      className="tile-action tile-action-icon"
                       disabled={working || coverPhotoId === photo.id}
+                      aria-label={coverPhotoId === photo.id ? 'Current cover' : 'Make cover'}
+                      title={coverPhotoId === photo.id ? 'Current cover' : 'Make cover'}
                       onClick={(event) => {
                         event.stopPropagation();
                         void makeCover(photo);
                       }}
                     >
-                      {coverPhotoId === photo.id ? '★ Cover' : 'Make cover'}
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill={coverPhotoId === photo.id ? 'currentColor' : 'none'}
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z" />
+                      </svg>
                     </button>
                   ) : null}
                   {canDownload && photo.status === 'READY' ? (
                     <button
                       type="button"
-                      className="tile-action"
+                      className="tile-action tile-action-icon"
+                      aria-label="Download photo"
+                      title="Download"
                       onClick={(event) => {
                         event.stopPropagation();
                         download(photo);
                       }}
                     >
-                      Download
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" />
+                      </svg>
                     </button>
                   ) : null}
                   {canManage ? (
                     <button
                       type="button"
-                      className="tile-action tile-action-danger"
+                      className="tile-action tile-action-icon tile-action-danger"
                       disabled={working}
+                      aria-label="Delete photo"
+                      title="Delete"
                       onClick={(event) => {
                         event.stopPropagation();
                         void remove(photo);
                       }}
                     >
-                      Delete
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M4.5 7h15M9.5 7V5.2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7m3 0-.7 11.1a1.8 1.8 0 0 1-1.8 1.7H8.9a1.8 1.8 0 0 1-1.8-1.7L6.5 7M10 11v5M14 11v5" />
+                      </svg>
                     </button>
                   ) : null}
                 </div>

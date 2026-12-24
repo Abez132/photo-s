@@ -7,9 +7,6 @@ import { AlbumCard } from '@/components/AlbumCard';
 import { useAuth } from '@/components/AuthProvider';
 import { InvitationEntry } from '@/components/InvitationEntry';
 import { api } from '@/lib/api';
-import { purposeLabel } from '@/lib/format';
-
-const MOCKUP_NAV = ['Browse', 'My albums', 'Following', 'Reports', 'Notifications'];
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -30,38 +27,76 @@ export default function HomePage() {
     };
   }, []);
 
-  const previewTiles = (albums ?? []).slice(0, 3);
-
   return (
     <div>
       <section className="home-hero">
         <div className="shell hero">
-          <h1>Every album in its place.</h1>
-          <p className="hero-lede">
-            Upload photos by purpose — exhibition, wedding, friends, individual, group or your own
-            custom label — and the system builds thumbnails and preview sizes for you. Share with a
-            public, private or expiring link, or with a QR code.
-          </p>
-          <div className="hero-actions">
-            {user ? (
-              <>
-                <Link href="/albums/new" className="btn btn-primary">
-                  Create an album
-                </Link>
-                <Link href="/dashboard" className="btn btn-ghost">
-                  Go to my albums
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link href="/register" className="btn btn-primary">
-                  Start an album
-                </Link>
-                <Link href="/login" className="btn btn-ghost">
-                  Sign in
-                </Link>
-              </>
-            )}
+          <div className="hero-copy hero-copy-left">
+            <h1>
+              Welcome to
+              <br />{' '}
+              your photo gallery.
+            </h1>
+            <p className="hero-lede">
+              Upload photos by purpose — exhibition, wedding, friends, individual, group or your
+              own custom label — and share every album with a public, private or expiring link, or
+              with a QR code.
+            </p>
+            <div className="hero-actions">
+              {user ? (
+                <>
+                  <Link href="/albums/new" className="btn btn-primary">
+                    Create an album
+                  </Link>
+                  <Link href="/dashboard" className="btn btn-ghost">
+                    Go to my albums
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/register" className="btn btn-primary">
+                    Start an album
+                  </Link>
+                  <Link href="/login" className="btn btn-ghost">
+                    Sign in
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="hero-album" aria-hidden="true">
+            <span className="hero-album-halo" />
+            <div className="hero-album-book">
+              <div className="album-page album-page-left">
+                <div className="album-layout">
+                  <span className="album-shot shot-a" />
+                  <span className="album-shot shot-b" />
+                  <span className="album-shot shot-c" />
+                </div>
+              </div>
+              <div className="album-page album-page-right">
+                <div className="album-layout">
+                  <span className="album-shot shot-d" />
+                  <span className="album-shot shot-e" />
+                  <span className="album-shot shot-f" />
+                </div>
+              </div>
+            </div>
+            <span className="hero-album-shadow" />
+          </div>
+
+          <div className="hero-copy hero-copy-right">
+            <h2>About the gallery</h2>
+            <p className="hero-lede">
+              Aperture builds thumbnails and preview sizes automatically, keeps every album in its
+              place by purpose, and records views, downloads and storage in one clear report.
+            </p>
+            <div className="hero-actions">
+              <Link href="#how-it-works" className="btn btn-ghost">
+                Explore the gallery
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -71,7 +106,7 @@ export default function HomePage() {
       </div>
 
       <div className="shell">
-        <section className="home-section-tight">
+        <section id="public-galleries" className="home-section-tight">
           <div className="section-head">
             <div>
               <div className="eyebrow">Public galleries</div>
@@ -111,7 +146,7 @@ export default function HomePage() {
           )}
         </section>
 
-        <section className="home-section">
+        <section id="how-it-works" className="home-section">
           <div className="section-head">
             <div>
               <div className="eyebrow">How it works</div>

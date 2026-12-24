@@ -28,6 +28,20 @@ export function Nav() {
   const router = useRouter();
   const { user, loading, logout } = useAuth();
   const [unread, setUnread] = useState(0);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
   useEffect(() => {
     if (!user) {
@@ -54,8 +68,46 @@ export function Nav() {
   const links = [...NAV];
   if (user?.role === 'ADMIN') links.push({ href: '/admin', label: 'Admin' });
 
+  function handleLogout() {
+    setOpen(false);
+    logout();
+    router.push('/');
+  }
+
+  const authControls = loading ? null : user ? (
+    <>
+      <Link
+        href="/account"
+        className="account-chip"
+        data-active={pathname === '/account'}
+        title={`Account details for ${user.email}`}
+        aria-label={`Account details for ${user.name}, ${user.tier === 'PREMIUM' ? 'Premium' : 'Free'} tier`}
+      >
+        <span className="avatar" aria-hidden>
+          {initials(user.name)}
+        </span>
+        <span className="account-name">{user.name}</span>
+        <span className={user.tier === 'PREMIUM' ? 'badge badge-ok' : 'badge'}>
+          {user.tier === 'PREMIUM' ? 'Premium' : 'Free'}
+        </span>
+      </Link>
+      <button type="button" className="btn btn-quiet btn-sm" onClick={handleLogout}>
+        Sign out
+      </button>
+    </>
+  ) : (
+    <>
+      <Link href="/login" className="btn btn-quiet btn-sm">
+        Sign in
+      </Link>
+      <Link href="/register" className="btn btn-primary btn-sm">
+        Create account
+      </Link>
+    </>
+  );
+
   return (
-    <header className="site-header">
+    <header className="site-header" data-home={pathname === '/'}>
       <div className="shell">
         <Link href="/" className="brand" aria-label="Aperture home">
           <span className="brand-mark" aria-hidden>
@@ -67,13 +119,14 @@ export function Nav() {
           Aperture
         </Link>
 
-        <nav className="main-nav" aria-label="Main">
+        <nav id="site-nav" className="main-nav" data-open={open} aria-label="Main">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               className="nav-link"
               data-active={pathname === link.href}
+              onClick={() => setOpen(false)}
             >
               {link.label}
               {link.href === '/notifications' && unread > 0 ? (
@@ -83,48 +136,33 @@ export function Nav() {
               ) : null}
             </Link>
           ))}
+          <div className="nav-drawer-actions">{authControls}</div>
         </nav>
 
         <div className="spacer" />
 
-        {loading ? null : user ? (
-          <div className="row" style={{ gap: '0.45rem', flexWrap: 'nowrap' }}>
-            <Link
-              href="/account"
-              className="account-chip"
-              data-active={pathname === '/account'}
-              title={`Account details for ${user.email}`}
-              aria-label={`Account details for ${user.name}, ${user.tier === 'PREMIUM' ? 'Premium' : 'Free'} tier`}
-            >
-              <span className="avatar" aria-hidden>
-                {initials(user.name)}
-              </span>
-              <span className="account-name">{user.name}</span>
-              <span className={user.tier === 'PREMIUM' ? 'badge badge-ok' : 'badge'}>
-                {user.tier === 'PREMIUM' ? 'Premium' : 'Free'}
-              </span>
-            </Link>
-            <button
-              type="button"
-              className="btn btn-quiet btn-sm"
-              onClick={() => {
-                logout();
-                router.push('/');
-              }}
-            >
-              Sign out
-            </button>
-          </div>
-        ) : (
-          <div className="row" style={{ gap: '0.35rem', flexWrap: 'nowrap' }}>
-            <Link href="/login" className="btn btn-quiet btn-sm">
-              Sign in
-            </Link>
-            <Link href="/register" className="btn btn-primary btn-sm">
-              Create account
-            </Link>
-          </div>
-        )}
+        <div className="row nav-actions" style={{ gap: '0.45rem', flexWrap: 'nowrap' }}>
+          {authControls}
+        </div>
+
+        <button
+          type="button"
+          className="nav-burger"
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          aria-expanded={open}
+          aria-controls="site-nav"
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          )}
+        </button>
       </div>
     </header>
   );

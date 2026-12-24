@@ -25,7 +25,6 @@
 /tests/integration/     @member-5-github
 /.github/               @member-5-github
 /docs/                  @member-5-github
-/scripts/               @member-5-github
 /docker/                @member-5-github
 /docker-compose.yml     @member-5-github
 /package.json           @member-5-github

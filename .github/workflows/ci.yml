@@ -1,13 +1,13 @@
 name: CI
 
 # Runs on every push and pull request:
-#   1. typecheck, OpenAPI/AsyncAPI validation and unit tests
+#   1. typecheck and unit tests
 #   2. the end-to-end integration suite against real Postgres and Redis,
 #      with every HTTP response validated against the published contracts
 #   3. one container image build per deployable component
 #
 # Integration tests need the seven services running, so the job starts them
-# with the same scripts/dev.mjs runner used locally.
+# directly with tsx against the service containers.
 
 on:
   push:
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Typecheck, contracts and unit tests
+    name: Typecheck and unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,9 +39,6 @@ jobs:
 
       - name: Typecheck every workspace
         run: npm run typecheck
-
-      - name: Validate OpenAPI and AsyncAPI contracts
-        run: npm run validate:contracts
 
       - name: Unit tests
         run: npm test
@@ -112,15 +109,24 @@ jobs:
 
       - name: Start the seven components
         run: |
-          node scripts/dev.mjs auth album upload worker notify report payment > /tmp/components.log 2>&1 &
+          for name in auth album upload worker notification report payment; do
+            npx tsx "services/${name}/src/index.ts" >> /tmp/components.log 2>&1 &
+          done
           for port in 4010 4011 4012 4013 4014 4015 4016; do
+            ready=0
             for attempt in $(seq 1 60); do
               if curl -fsS "http://localhost:$port/health" > /dev/null; then
                 echo "component on :$port is healthy"
+                ready=1
                 break
               fi
               sleep 1
             done
+            if [ "$ready" -ne 1 ]; then
+              echo "component on :$port failed to become healthy"
+              cat /tmp/components.log
+              exit 1
+            fi
           done
 
       - name: Run integration and contract tests

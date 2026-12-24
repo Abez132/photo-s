@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Album, ShareLink } from '@gallery/db';
 import type { PhotoSummaryDto } from '@gallery/contracts';
 import { shareState, toAlbumDto, toShareLinkDto } from './mapping.js';
+import { createAlbumSchema, updateAlbumSchema } from './schemas.js';
 
 function album(overrides: Partial<Album> = {}): Album {
   return {
@@ -10,6 +11,7 @@ function album(overrides: Partial<Album> = {}): Album {
     description: null,
     purpose: 'EXHIBITION',
     visibility: 'PRIVATE',
+    tags: [],
     ownerId: 'u1',
     coverPhotoId: null,
     createdAt: new Date('2026-12-01T08:00:00Z'),
@@ -107,5 +109,33 @@ describe('toAlbumDto', () => {
     expect(dto.shareLinks).toHaveLength(2);
     expect(dto.shareLinks![0]!.state).toBe('ACTIVE');
     expect(dto.shareLinks![1]!.state).toBe('REVOKED');
+  });
+
+  it('maps the album custom tags', () => {
+    const dto = toAlbumDto(album({ tags: ['Wedding', 'Outdoor'] }), summary);
+    expect(dto.tags).toEqual(['Wedding', 'Outdoor']);
+  });
+});
+
+describe('album tags validation', () => {
+  it('trims tags and removes case-insensitive duplicates in order', () => {
+    const parsed = createAlbumSchema.parse({
+      title: 'Tagged album',
+      purpose: 'GROUP',
+      tags: ['  Friends ', 'friends', 'Outdoor', 'OUTDOOR', 'Graduation'],
+    });
+    expect(parsed.tags).toEqual(['Friends', 'Outdoor', 'Graduation']);
+  });
+
+  it('allows an empty tag list and omitting tags', () => {
+    expect(updateAlbumSchema.parse({ tags: [] }).tags).toEqual([]);
+    expect(createAlbumSchema.parse({ title: 'Plain album', purpose: 'GROUP' }).tags).toBeUndefined();
+  });
+
+  it('rejects empty tags, overlong tags and more than 10 tags', () => {
+    expect(createAlbumSchema.safeParse({ title: 'Bad tag', purpose: 'GROUP', tags: ['  '] }).success).toBe(false);
+    expect(createAlbumSchema.safeParse({ title: 'Long tag', purpose: 'GROUP', tags: ['x'.repeat(25)] }).success).toBe(false);
+    const tooMany = Array.from({ length: 11 }, (_, index) => `tag-${index}`);
+    expect(updateAlbumSchema.safeParse({ tags: tooMany }).success).toBe(false);
   });
 });

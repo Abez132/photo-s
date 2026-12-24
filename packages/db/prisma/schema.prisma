@@ -91,6 +91,7 @@ model Album {
   description  String?
   purpose      AlbumPurpose
   visibility   AlbumVisibility @default(PRIVATE)
+  tags         String[]        @default([])
   ownerId      String
   coverPhotoId String?
   createdAt    DateTime        @default(now())

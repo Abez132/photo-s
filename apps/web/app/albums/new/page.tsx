@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import type { AlbumDto, AlbumPurpose, AlbumVisibility } from '@gallery/contracts';
 import { useAuth } from '@/components/AuthProvider';
+import { TagEditor } from '@/components/TagEditor';
 import { ApiError, api } from '@/lib/api';
 import { useEffect } from 'react';
 
@@ -22,6 +23,7 @@ export default function NewAlbumPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [purpose, setPurpose] = useState<AlbumPurpose>('EXHIBITION');
+  const [tags, setTags] = useState<string[]>([]);
   const [visibility, setVisibility] = useState<AlbumVisibility>('PRIVATE');
   const [error, setError] = useState<string | null>(null);
   const [needsUpgrade, setNeedsUpgrade] = useState(false);
@@ -39,7 +41,7 @@ export default function NewAlbumPage() {
     try {
       const album = await api<AlbumDto>('album', '/albums', {
         method: 'POST',
-        body: { title, description: description || undefined, purpose, visibility },
+        body: { title, description: description || undefined, purpose, visibility, tags },
       });
       router.push(`/albums/${album.id}`);
     } catch (err) {
@@ -101,6 +103,7 @@ export default function NewAlbumPage() {
               placeholder="What is this collection about?"
             />
           </div>
+          <TagEditor id="album-tags" tags={tags} onChange={setTags} disabled={busy} />
         </div>
 
         <div className="card">

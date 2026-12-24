@@ -109,31 +109,83 @@ export function PhotoGallery({
     <>
       {error ? <div className="alert alert-error small" style={{ marginBottom: '0.8rem' }}>{error}</div> : null}
       <div className="photo-grid">
-        {photos.map((photo) => (
-          <button
-            key={photo.id}
-            type="button"
-            className="photo-tile"
-            onClick={() => setActiveId(photo.id)}
-            title={photo.originalName}
-            style={{ padding: 0 }}
-          >
-            {photo.thumbnailUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={photo.thumbnailUrl} alt={photo.originalName} loading="lazy" />
-            ) : (
-              <div className="tile-placeholder">
-                {photo.status === 'FAILED' ? 'Could not process' : 'Processing…'}
-              </div>
-            )}
-            {photo.status !== 'READY' || coverPhotoId === photo.id ? (
-              <span className="tile-state">
-                <span>{photo.status === 'PENDING' ? 'Processing…' : photo.status === 'FAILED' ? 'Failed' : ''}</span>
-                <span>{coverPhotoId === photo.id ? '★ Cover' : ''}</span>
-              </span>
-            ) : null}
-          </button>
-        ))}
+        {photos.map((photo) => {
+          const hasActions = canManage || (canDownload && photo.status === 'READY');
+          return (
+            <div
+              key={photo.id}
+              role="button"
+              tabIndex={0}
+              className="photo-tile"
+              onClick={() => setActiveId(photo.id)}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setActiveId(photo.id);
+                }
+              }}
+              title={photo.originalName}
+            >
+              {photo.thumbnailUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photo.thumbnailUrl} alt={photo.originalName} loading="lazy" />
+              ) : (
+                <div className="tile-placeholder">
+                  {photo.status === 'FAILED' ? 'Could not process' : 'Processing…'}
+                </div>
+              )}
+              {photo.status !== 'READY' || coverPhotoId === photo.id ? (
+                <span className="tile-state">
+                  <span>{photo.status === 'PENDING' ? 'Processing…' : photo.status === 'FAILED' ? 'Failed' : ''}</span>
+                  <span>{coverPhotoId === photo.id ? '★ Cover' : ''}</span>
+                </span>
+              ) : null}
+              {hasActions ? (
+                <div className="tile-actions">
+                  {canManage ? (
+                    <button
+                      type="button"
+                      className="tile-action"
+                      disabled={working || coverPhotoId === photo.id}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void makeCover(photo);
+                      }}
+                    >
+                      {coverPhotoId === photo.id ? '★ Cover' : 'Make cover'}
+                    </button>
+                  ) : null}
+                  {canDownload && photo.status === 'READY' ? (
+                    <button
+                      type="button"
+                      className="tile-action"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        download(photo);
+                      }}
+                    >
+                      Download
+                    </button>
+                  ) : null}
+                  {canManage ? (
+                    <button
+                      type="button"
+                      className="tile-action tile-action-danger"
+                      disabled={working}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void remove(photo);
+                      }}
+                    >
+                      Delete
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
 
       {active ? (

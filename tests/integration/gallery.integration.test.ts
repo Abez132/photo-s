@@ -123,12 +123,14 @@ describe('Photo Gallery System end-to-end contracts', () => {
         description: 'Synthetic album created by the contract test',
         purpose: 'EXHIBITION',
         visibility: 'PRIVATE',
+        tags: ['  Exhibition ', 'exhibition', 'Addis'],
       },
     });
     expect(created.status).toBe(201);
     album = created.body;
     expect(album.ownerId).toBe(owner.user.id);
     expect(album.purpose).toBe('EXHIBITION');
+    expect(album.tags).toEqual(['Exhibition', 'Addis']);
     expect(album.photoCount).toBe(0);
 
     const list = await call<AlbumDto[]>('album', 'GET', '/albums', { token: owner.token });
@@ -701,10 +703,11 @@ describe('Photo Gallery System end-to-end contracts', () => {
 
     const updated = await call<AlbumDto>('album', 'PATCH', `/albums/${album.id}`, {
       token: owner.token,
-      body: { visibility: 'PUBLIC' },
+      body: { visibility: 'PUBLIC', tags: ['Featured', 'Street', 'featured'] },
     });
     expect(updated.status).toBe(200);
     expect(updated.body.visibility).toBe('PUBLIC');
+    expect(updated.body.tags).toEqual(['Featured', 'Street']);
 
     const publicDetail = await call('album', 'GET', `/public/albums/${album.id}`);
     expect(publicDetail.status).toBe(200);

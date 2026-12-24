@@ -643,6 +643,11 @@ components:
         description: { type: string, maxLength: 2000 }
         purpose: { $ref: '#/components/schemas/AlbumPurpose' }
         visibility: { $ref: '#/components/schemas/AlbumVisibility' }
+        tags:
+          type: array
+          maxItems: 10
+          description: Free-form custom tags; trimmed, de-duplicated case-insensitively, max 24 characters each
+          items: { type: string, minLength: 1, maxLength: 24 }
     UpdateAlbumInput:
       type: object
       minProperties: 1
@@ -651,6 +656,11 @@ components:
         description: { type: string, maxLength: 2000, nullable: true }
         purpose: { $ref: '#/components/schemas/AlbumPurpose' }
         visibility: { $ref: '#/components/schemas/AlbumVisibility' }
+        tags:
+          type: array
+          maxItems: 10
+          description: Replaces the album's custom tags
+          items: { type: string, minLength: 1, maxLength: 24 }
     CreateShareLinkInput:
       type: object
       properties:
@@ -689,13 +699,16 @@ components:
         createdAt: { type: string, format: date-time }
     AlbumDto:
       type: object
-      required: [id, title, purpose, visibility, ownerId, coverPhotoId, photoCount, createdAt, updatedAt]
+      required: [id, title, purpose, visibility, tags, ownerId, coverPhotoId, photoCount, createdAt, updatedAt]
       properties:
         id: { type: string }
         title: { type: string }
         description: { type: string, nullable: true }
         purpose: { $ref: '#/components/schemas/AlbumPurpose' }
         visibility: { $ref: '#/components/schemas/AlbumVisibility' }
+        tags:
+          type: array
+          items: { type: string }
         ownerId: { type: string }
         ownerName: { type: string }
         coverPhotoId: { type: string, nullable: true }

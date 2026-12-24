@@ -1,31 +1,80 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import type { PhotoDto } from '@gallery/contracts';
 import { ApiError, api } from '@/lib/api';
+import { formatBytes } from '@/lib/format';
+
+interface QueuedFile {
+  id: string;
+  file: File;
+  previewUrl: string;
+}
+
+const MAX_QUEUE = 20;
 
 /**
  * Upload interface of the upload component.
  * Files are sent as multipart/form-data to POST /albums/:id/photos; the response
- * lists the photos as PENDING while the worker produces thumbnails.
+ * lists the photos as PENDING while the worker produces thumbnails. Selected
+ * files are previewed locally with object URLs before the owner uploads them.
  */
 export function UploadPanel({ albumId, onUploaded }: { albumId: string; onUploaded: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [queue, setQueue] = useState<File[]>([]);
+  const [queue, setQueue] = useState<QueuedFile[]>([]);
+  const queueRef = useRef<QueuedFile[]>([]);
+  const nextIdRef = useRef(1);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsUpgrade, setNeedsUpgrade] = useState(false);
 
+  function setQueueItems(next: QueuedFile[]) {
+    queueRef.current = next;
+    setQueue(next);
+  }
+
+  useEffect(
+    () => () => {
+      for (const item of queueRef.current) URL.revokeObjectURL(item.previewUrl);
+      queueRef.current = [];
+    },
+    [],
+  );
+
   function addFiles(files: FileList | null) {
     if (!files) return;
     const images = [...files].filter((file) => file.type.startsWith('image/'));
-    setQueue((current) => [...current, ...images].slice(0, 20));
+    if (images.length === 0) return;
+    const current = queueRef.current;
+    const room = Math.max(0, MAX_QUEUE - current.length);
+    const added = images.slice(0, room).map((file) => ({
+      id: `queued-${nextIdRef.current++}`,
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    setQueueItems([...current, ...added]);
     setMessage(null);
-    setError(null);
+    if (images.length > room) {
+      setError(`You can upload up to ${MAX_QUEUE} photos at a time.`);
+    } else {
+      setError(null);
+    }
     setNeedsUpgrade(false);
+  }
+
+  function removeQueued(id: string) {
+    const target = queueRef.current.find((item) => item.id === id);
+    if (!target) return;
+    URL.revokeObjectURL(target.previewUrl);
+    setQueueItems(queueRef.current.filter((item) => item.id !== id));
+  }
+
+  function clearQueue() {
+    for (const item of queueRef.current) URL.revokeObjectURL(item.previewUrl);
+    setQueueItems([]);
   }
 
   function onDrop(event: DragEvent<HTMLDivElement>) {
@@ -40,21 +89,21 @@ export function UploadPanel({ albumId, onUploaded }: { albumId: string; onUpload
   }
 
   async function upload() {
-    if (queue.length === 0) return;
+    if (queueRef.current.length === 0) return;
     setBusy(true);
     setError(null);
     setNeedsUpgrade(false);
     setMessage(null);
 
     const form = new FormData();
-    for (const file of queue) form.append('files', file, file.name);
+    for (const item of queueRef.current) form.append('files', item.file, item.file.name);
 
     try {
       const photos = await api<PhotoDto[]>('upload', `/albums/${albumId}/photos`, {
         method: 'POST',
         form,
       });
-      setQueue([]);
+      clearQueue();
       setMessage(
         `${photos.length} photo${photos.length === 1 ? '' : 's'} uploaded. Thumbnails are being generated…`,
       );
@@ -66,6 +115,8 @@ export function UploadPanel({ albumId, onUploaded }: { albumId: string; onUpload
       setBusy(false);
     }
   }
+
+  const totalBytes = queue.reduce((sum, item) => sum + item.file.size, 0);
 
   return (
     <div className="panel stack-sm">
@@ -110,9 +161,28 @@ export function UploadPanel({ albumId, onUploaded }: { albumId: string; onUpload
 
       {queue.length > 0 ? (
         <div className="stack-sm">
+          <div className="upload-preview-grid" aria-label="Selected photo previews">
+            {queue.map((item) => (
+              <figure key={item.id} className="upload-preview">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={item.previewUrl} alt={item.file.name} />
+                <button
+                  type="button"
+                  className="upload-preview-remove"
+                  onClick={() => removeQueued(item.id)}
+                  disabled={busy}
+                  aria-label={`Remove ${item.file.name}`}
+                  title="Remove from selection"
+                >
+                  ×
+                </button>
+                <figcaption title={item.file.name}>{item.file.name}</figcaption>
+              </figure>
+            ))}
+          </div>
           <div className="small muted">
-            {queue.length} file{queue.length === 1 ? '' : 's'} selected ·{' '}
-            {(queue.reduce((sum, file) => sum + file.size, 0) / 1024 / 1024).toFixed(1)} MB
+            {queue.length} file{queue.length === 1 ? '' : 's'} selected · {formatBytes(totalBytes)} · preview
+            shown before upload
           </div>
           <div className="row">
             <button type="button" className="btn btn-primary btn-sm" onClick={upload} disabled={busy}>
@@ -121,7 +191,7 @@ export function UploadPanel({ albumId, onUploaded }: { albumId: string; onUpload
             <button
               type="button"
               className="btn btn-quiet btn-sm"
-              onClick={() => setQueue([])}
+              onClick={clearQueue}
               disabled={busy}
             >
               Clear

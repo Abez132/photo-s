@@ -286,6 +286,7 @@ export const definition: ServiceDefinition = {
             description: body.description ?? null,
             purpose: body.purpose,
             visibility: body.visibility ?? 'PRIVATE',
+            tags: body.tags ?? [],
             ownerId: req.user!.sub,
           },
         });
@@ -461,6 +462,7 @@ export const definition: ServiceDefinition = {
             ...(body.description === undefined ? {} : { description: body.description }),
             ...(body.purpose === undefined ? {} : { purpose: body.purpose }),
             ...(body.visibility === undefined ? {} : { visibility: body.visibility }),
+            ...(body.tags === undefined ? {} : { tags: body.tags }),
           },
         });
         const summaries = await photoSummaries([updated.id], false);

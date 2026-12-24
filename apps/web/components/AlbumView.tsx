@@ -17,6 +17,7 @@ import { CommentsPanel } from './CommentsPanel';
 import { FollowButton } from './FollowButton';
 import { PhotoGallery } from './PhotoGallery';
 import { SharePanel } from './SharePanel';
+import { TagEditor } from './TagEditor';
 import { UploadPanel } from './UploadPanel';
 
 const PURPOSES: AlbumPurpose[] = ['EXHIBITION', 'WEDDING', 'FRIENDS', 'INDIVIDUAL', 'GROUP'];
@@ -95,6 +96,15 @@ export function AlbumView({
           <div style={{ minWidth: 0 }}>
             <h1 style={{ marginBottom: '0.25rem' }}>{album.title}</h1>
             {album.description ? <p style={{ maxWidth: '62ch', marginBottom: '0.4rem' }}>{album.description}</p> : null}
+            {album.tags.length > 0 ? (
+              <ul className="tag-list" aria-label="Album tags" style={{ marginBottom: '0.45rem' }}>
+                {album.tags.map((tag) => (
+                  <li key={tag} className="tag-chip tag-chip-display">
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <div className="row small muted" style={{ gap: '0.6rem' }}>
               <span className={`badge ${album.visibility === 'PUBLIC' ? 'badge-ok' : ''}`}>
                 {album.visibility === 'PUBLIC' ? 'Public' : 'Private'}
@@ -165,6 +175,8 @@ export function AlbumView({
           <dl className="small" style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0.45rem 0.9rem' }}>
             <dt className="muted">Purpose</dt>
             <dd style={{ margin: 0 }}>{purposeLabel(album.purpose)}</dd>
+            <dt className="muted">Tags</dt>
+            <dd style={{ margin: 0 }}>{album.tags.length > 0 ? album.tags.join(', ') : 'None'}</dd>
             <dt className="muted">Visibility</dt>
             <dd style={{ margin: 0 }}>{album.visibility === 'PUBLIC' ? 'Listed publicly' : 'Only you and share links'}</dd>
             <dt className="muted">Photos</dt>
@@ -222,6 +234,7 @@ function EditAlbumDialog({
 }) {
   const [title, setTitle] = useState(album.title);
   const [description, setDescription] = useState(album.description ?? '');
+  const [tags, setTags] = useState<string[]>(album.tags ?? []);
   const [purpose, setPurpose] = useState<AlbumPurpose>(album.purpose);
   const [visibility, setVisibility] = useState<AlbumVisibility>(album.visibility);
   const [busy, setBusy] = useState(false);
@@ -233,7 +246,7 @@ function EditAlbumDialog({
     try {
       await api('album', `/albums/${album.id}`, {
         method: 'PATCH',
-        body: { title, description: description || null, purpose, visibility },
+        body: { title, description: description || null, purpose, visibility, tags },
       });
       await onSaved();
     } catch (err) {
@@ -269,6 +282,7 @@ function EditAlbumDialog({
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>
+          <TagEditor id="edit-tags" tags={tags} onChange={setTags} disabled={busy} />
           <div className="form-grid">
             <div className="field">
               <label className="label" htmlFor="edit-purpose">

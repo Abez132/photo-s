@@ -62,6 +62,7 @@ export function toAlbumDto(
     description: album.description,
     purpose: album.purpose,
     visibility: album.visibility,
+    tags: album.tags,
     ownerId: album.ownerId,
     ownerName: options.ownerName,
     coverPhotoId: cover?.id ?? null,

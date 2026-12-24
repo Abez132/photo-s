@@ -129,6 +129,7 @@ export interface AlbumDto {
   description: string | null;
   purpose: AlbumPurpose;
   visibility: AlbumVisibility;
+  tags: string[];
   ownerId: string;
   ownerName?: string;
   coverPhotoId: string | null;
@@ -169,6 +170,16 @@ export interface CreateAlbumInput {
   description?: string;
   purpose: AlbumPurpose;
   visibility?: AlbumVisibility;
+  /** Free-form custom tags (max 10, 24 characters each). */
+  tags?: string[];
+}
+
+export interface UpdateAlbumInput {
+  title?: string;
+  description?: string | null;
+  purpose?: AlbumPurpose;
+  visibility?: AlbumVisibility;
+  tags?: string[];
 }
 
 export interface CreateShareLinkInput {

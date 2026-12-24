@@ -96,6 +96,11 @@ paths:
               schema: { $ref: '#/components/schemas/ErrorBody' }
         '403':
           $ref: '#/components/responses/Error'
+        '422':
+          description: |
+            Validation failed. A CUSTOM album requires a trimmed customPurpose
+            label of 2–40 characters; built-in purposes must not carry one.
+          $ref: '#/components/responses/Error'
   /albums/following:
     get:
       tags: [albums]
@@ -174,6 +179,11 @@ paths:
         '403':
           $ref: '#/components/responses/Error'
         '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          description: |
+            Validation failed. A CUSTOM album requires a trimmed customPurpose
+            label of 2–40 characters; built-in purposes must not carry one.
           $ref: '#/components/responses/Error'
     delete:
       tags: [albums]

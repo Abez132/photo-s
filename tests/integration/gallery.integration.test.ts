@@ -168,7 +168,7 @@ describe('Photo Gallery System end-to-end contracts', () => {
       token: owner.token,
     });
     expect(detail.status).toBe(200);
-    expect(detail.body.album.customPurpose).toBe(`Graduation ${run}`);
+    expect(detail.body.customPurpose).toBe(`Graduation ${run}`);
 
     const removed = await call('album', 'DELETE', `/albums/${created.body.id}`, {
       token: owner.token,
@@ -366,14 +366,16 @@ describe('Photo Gallery System end-to-end contracts', () => {
     });
     expect(report.body.byDay.some((row) => row.views === 1 && row.downloads === 1)).toBe(true);
 
-    const options = await call<{ albums: Array<{ id: string; title: string; purpose: string }> }>(
-      'report',
-      'GET',
-      '/reports/gallery/options',
-      { token: owner.token },
-    );
+    const options = await call<{
+      albums: Array<{ id: string; title: string; purpose: string; customPurpose: string | null }>;
+    }>('report', 'GET', '/reports/gallery/options', { token: owner.token });
     expect(options.status).toBe(200);
-    expect(options.body.albums).toContainEqual({ id: album.id, title: album.title, purpose: 'EXHIBITION' });
+    expect(options.body.albums).toContainEqual({
+      id: album.id,
+      title: album.title,
+      purpose: 'EXHIBITION',
+      customPurpose: null,
+    });
 
     const wrongRange = await call('report', 'GET', '/reports/gallery', {
       token: owner.token,

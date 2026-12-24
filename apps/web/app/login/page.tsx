@@ -44,9 +44,9 @@ export default function LoginPage() {
             <li>PDF and Excel reports by purpose and date</li>
           </ul>
         </div>
-        <p className="auth-note">
-          Demo account <code>meron@gallery.local</code> / <code>Password123!</code>
-        </p>
+          {/* <p className="auth-note">
+            Demo account <code>meron@gallery.local</code> / <code>Password123!</code>
+          </p> */}
       </aside>
 
       <section className="auth-form-side">

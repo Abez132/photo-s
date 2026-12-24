@@ -36,10 +36,6 @@ export default function HomePage() {
     <div>
       <section className="home-hero">
         <div className="shell hero">
-          <div className="hero-pill">
-            <span className="promo-dot" aria-hidden />
-            Photo Gallery System · 7 components · OpenAPI + AsyncAPI
-          </div>
           <h1>Every album in its place.</h1>
           <p className="hero-lede">
             Upload photos by purpose — exhibition, wedding, friends, individual, group or your own
@@ -66,76 +62,6 @@ export default function HomePage() {
                 </Link>
               </>
             )}
-          </div>
-          <p className="hero-note">
-            Free tier: 10 albums and 500 photos each · Premium lifts both limits · expiring links ·
-            QR codes · PDF and Excel reports
-          </p>
-        </div>
-
-        <div className="hero-mockup-wrap" aria-hidden>
-          <div className="hero-mockup">
-            <div className="mockup-bar">
-              <span className="mockup-dots">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span className="mockup-url">localhost:3000/dashboard</span>
-              <span className="mockup-live">Live preview</span>
-            </div>
-            <div className="mockup-body">
-              <div className="mockup-side">
-                <span className="mockup-side-label">Workspace</span>
-                {MOCKUP_NAV.map((item, index) => (
-                  <span key={item} className="mockup-nav-item" data-active={index === 0}>
-                    {item}
-                  </span>
-                ))}
-              </div>
-              <div className="mockup-main">
-                <div className="mockup-main-head">
-                  <strong>Public galleries</strong>
-                  <span>{albums ? `${albums.length} album${albums.length === 1 ? '' : 's'}` : 'Loading…'}</span>
-                </div>
-                <div className="mockup-grid">
-                  {previewTiles.length > 0
-                    ? previewTiles.map((album) => (
-                        <div key={album.id} className="mockup-tile">
-                          <div className="mockup-tile-media">
-                            {album.coverThumbnailUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={album.coverThumbnailUrl} alt="" />
-                            ) : (
-                              <span className="mockup-tile-placeholder">
-                                {purposeLabel(album.purpose, album.customPurpose).slice(0, 1)}
-                              </span>
-                            )}
-                          </div>
-                          <div className="mockup-tile-meta">
-                            <strong>{album.title}</strong>
-                            <span>{album.photoCount} photo{album.photoCount === 1 ? '' : 's'}</span>
-                            <span className="badge">
-                              {purposeLabel(album.purpose, album.customPurpose)}
-                            </span>
-                          </div>
-                        </div>
-                      ))
-                    : ['Exhibition', 'Wedding', 'Friends'].map((label) => (
-                        <div key={label} className="mockup-tile">
-                          <div className="mockup-tile-media">
-                            <span className="mockup-tile-placeholder">{label.slice(0, 1)}</span>
-                          </div>
-                          <div className="mockup-tile-meta">
-                            <strong>{label} album</strong>
-                            <span>0 photos</span>
-                            <span className="badge">{label}</span>
-                          </div>
-                        </div>
-                      ))}
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
@@ -218,14 +144,6 @@ export default function HomePage() {
                 type and date, and exported to PDF or Excel.
               </p>
             </article>
-          </div>
-        </section>
-
-        <section className="home-section">
-          <div className="note-card">
-            <strong>Built for the presentation.</strong> Every album, photo and payment is synthetic
-            course data. Premium checkout runs against the mock or Chapa sandbox provider — no real
-            money moves.
           </div>
         </section>
       </div>

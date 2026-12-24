@@ -1,0 +1,33 @@
+# Copy this file to .github/CODEOWNERS and replace the placeholders with the
+# real GitHub usernames of the five team members.
+
+# Default owner for shared configuration, docs and web client
+*                       @member-5-github
+
+# Member 1 — Auth and Payment
+/services/auth/         @member-1-github
+/services/payment/      @member-1-github
+
+# Member 2 — Album and Sharing
+/services/album/        @member-2-github
+
+# Member 3 — Upload and Image Worker
+/services/upload/       @member-3-github
+/services/worker/       @member-3-github
+
+# Member 4 — Notification and Report
+/services/notification/ @member-4-github
+/services/report/       @member-4-github
+
+# Member 5 — Web, contracts, integration tests and shared tooling
+/apps/web/              @member-5-github
+/packages/contracts/    @member-5-github
+/tests/integration/     @member-5-github
+/.github/               @member-5-github
+/docs/                  @member-5-github
+/scripts/               @member-5-github
+/docker/                @member-5-github
+/docker-compose.yml     @member-5-github
+/package.json           @member-5-github
+/package-lock.json      @member-5-github
+/tsconfig.base.json     @member-5-github

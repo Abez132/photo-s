@@ -79,25 +79,28 @@ export default function DashboardPage() {
         <InvitationEntry compact />
       </div>
 
-      <div className="row" style={{ margin: '1.6rem 0' }}>
-        <input
-          className="input"
-          style={{ maxWidth: 280 }}
-          placeholder="Search by title…"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <div className="row" style={{ gap: '0.3rem' }}>
-          {PURPOSES.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={purpose === item ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'}
-              onClick={() => setPurpose(item)}
-            >
-              {item === 'ALL' ? 'All' : PURPOSE_LABELS[item]}
-            </button>
-          ))}
+      <div className="panel" style={{ margin: '1.6rem 0' }}>
+        <div className="row-between" style={{ gap: '0.75rem' }}>
+          <input
+            className="input"
+            style={{ maxWidth: 280 }}
+            placeholder="Search by title…"
+            aria-label="Search albums by title"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <div className="row" style={{ gap: '0.3rem' }}>
+            {PURPOSES.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={purpose === item ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'}
+                onClick={() => setPurpose(item)}
+              >
+                {item === 'ALL' ? 'All' : PURPOSE_LABELS[item]}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

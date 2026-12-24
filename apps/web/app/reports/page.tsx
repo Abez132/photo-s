@@ -270,7 +270,7 @@ export default function ReportsPage() {
             <section className="panel">
               <div className="panel-head">
                 <h3>Views by purpose</h3>
-                <span className="small muted">downloads in gold</span>
+                <span className="small muted">views (ink) · downloads (mint)</span>
               </div>
               {report.byPurpose.length === 0 ? (
                 <p className="small muted" style={{ margin: 0 }}>

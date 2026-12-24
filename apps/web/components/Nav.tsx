@@ -14,6 +14,15 @@ const NAV = [
   { href: '/notifications', label: 'Notifications' },
 ];
 
+function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
+}
+
 export function Nav() {
   const pathname = usePathname();
   const router = useRouter();
@@ -48,9 +57,12 @@ export function Nav() {
   return (
     <header className="site-header">
       <div className="shell">
-        <Link href="/" className="brand">
+        <Link href="/" className="brand" aria-label="Aperture home">
           <span className="brand-mark" aria-hidden>
-            ◉
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 3v6.5M20.2 8.2l-5.6 3.3M18.6 17.3l-5.6-3.3M12 21v-6.5M3.8 17.3l5.6-3.3M5.4 8.2l5.6 3.3" />
+            </svg>
           </span>
           Aperture
         </Link>
@@ -64,7 +76,11 @@ export function Nav() {
               data-active={pathname === link.href}
             >
               {link.label}
-              {link.href === '/notifications' && unread > 0 ? <span className="bell-dot">{unread}</span> : null}
+              {link.href === '/notifications' && unread > 0 ? (
+                <span className="bell-dot" aria-label={`${unread} unread notifications`}>
+                  {unread > 99 ? '99+' : unread}
+                </span>
+              ) : null}
             </Link>
           ))}
         </nav>
@@ -72,7 +88,7 @@ export function Nav() {
         <div className="spacer" />
 
         {loading ? null : user ? (
-          <div className="row" style={{ gap: '0.5rem' }}>
+          <div className="row" style={{ gap: '0.45rem', flexWrap: 'nowrap' }}>
             <Link
               href="/account"
               className="account-chip"
@@ -80,14 +96,17 @@ export function Nav() {
               title={`Account details for ${user.email}`}
               aria-label={`Account details for ${user.name}, ${user.tier === 'PREMIUM' ? 'Premium' : 'Free'} tier`}
             >
-              <span>{user.name}</span>
-              <span className={user.tier === 'PREMIUM' ? 'badge badge-warn' : 'badge'}>
+              <span className="avatar" aria-hidden>
+                {initials(user.name)}
+              </span>
+              <span className="account-name">{user.name}</span>
+              <span className={user.tier === 'PREMIUM' ? 'badge badge-ok' : 'badge'}>
                 {user.tier === 'PREMIUM' ? 'Premium' : 'Free'}
               </span>
             </Link>
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-quiet btn-sm"
               onClick={() => {
                 logout();
                 router.push('/');
@@ -97,7 +116,7 @@ export function Nav() {
             </button>
           </div>
         ) : (
-          <div className="row" style={{ gap: '0.5rem' }}>
+          <div className="row" style={{ gap: '0.35rem', flexWrap: 'nowrap' }}>
             <Link href="/login" className="btn btn-quiet btn-sm">
               Sign in
             </Link>

@@ -97,7 +97,7 @@ export default function SharedAlbumPage() {
         isLoggedIn={Boolean(user)}
         onReload={() => load(true)}
         banner={
-          <div className="panel row-between" style={{ background: 'var(--accent-soft)', borderColor: '#cfe4e1' }}>
+          <div className="panel row-between" style={{ background: 'var(--brand-green-soft)', borderColor: '#b8f3df' }}>
             <div>
               <div className="small" style={{ fontWeight: 600 }}>
                 Shared album link

@@ -89,9 +89,9 @@ export function AlbumView({
     <div className="stack">
       {banner}
 
-      <header className="stack-sm">
+      <header className="stack-sm album-header">
         <div className="eyebrow">{purposeLabel(album.purpose, album.customPurpose)} album</div>
-        <div className="row-between" style={{ alignItems: 'flex-start' }}>
+        <div className="album-header-main">
           <div style={{ minWidth: 0 }}>
             <h1 style={{ marginBottom: '0.25rem' }}>{album.title}</h1>
             {album.description ? <p style={{ maxWidth: '62ch', marginBottom: '0.4rem' }}>{album.description}</p> : null}
@@ -108,7 +108,7 @@ export function AlbumView({
             </div>
           </div>
 
-          <div className="row" style={{ gap: '0.5rem', justifyContent: 'flex-end' }}>
+          <div className="row album-actions" style={{ gap: '0.5rem' }}>
             <FollowButton albumId={album.id} publicToken={publicToken} isOwner={isOwner} />
             {ownerMode ? (
               <>

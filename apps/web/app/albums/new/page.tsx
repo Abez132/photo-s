@@ -125,14 +125,8 @@ export default function NewAlbumPage() {
                 key={option.value}
                 type="button"
                 onClick={() => setPurpose(option.value)}
-                className="panel"
+                className="panel interactive-card"
                 aria-pressed={purpose === option.value}
-                style={{
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  borderColor: purpose === option.value ? 'var(--accent)' : 'var(--line)',
-                  background: purpose === option.value ? 'var(--accent-soft)' : 'var(--paper-raised)',
-                }}
               >
                 <div style={{ fontWeight: 600 }}>{option.title}</div>
                 <div className="small muted">{option.hint}</div>

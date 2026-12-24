@@ -102,19 +102,9 @@ export function CommentsPanel({
           {comments.map((comment) => (
             <article key={comment.id} style={{ display: 'flex', gap: '0.7rem' }}>
               <div
+                className="avatar"
                 aria-hidden
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: '50%',
-                  background: 'var(--gold-soft)',
-                  color: '#7d5717',
-                  display: 'grid',
-                  placeItems: 'center',
-                  fontWeight: 700,
-                  fontSize: '0.78rem',
-                  flex: 'none',
-                }}
+                style={{ width: 34, height: 34, fontSize: '0.72rem' }}
               >
                 {initials(comment.authorName)}
               </div>

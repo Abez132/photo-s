@@ -89,7 +89,7 @@ export default function AccountPage() {
   const albumsLimit = limits?.freeAlbums ?? 10;
   const photosLimit = limits?.freePhotosPerAlbum ?? 500;
   const tierBadge = (
-    <span className={premium ? 'badge badge-warn' : 'badge'}>
+    <span className={premium ? 'badge badge-ok' : 'badge'}>
       {premium ? 'Premium' : 'Free'} tier
     </span>
   );
@@ -137,10 +137,6 @@ export default function AccountPage() {
               <tr>
                 <td className="muted">E-mail</td>
                 <td>{user.email}</td>
-              </tr>
-              <tr>
-                <td className="muted">Role</td>
-                <td>{user.role}</td>
               </tr>
               <tr>
                 <td className="muted">Subscription tier</td>
@@ -218,9 +214,10 @@ export default function AccountPage() {
           )}
 
           {!premium ? (
-            <div className="panel stack-sm" style={{ background: 'var(--gold-soft)', borderColor: '#ecdcbe' }}>
+            <div className="panel stack-sm upgrade-panel">
               <div>
-                <h3 style={{ margin: 0 }}>Upgrade to Premium</h3>
+                <span className="badge badge-ok">Premium</span>
+                <h3 style={{ margin: '0.5rem 0 0' }}>Unlock unlimited space</h3>
                 <p className="small" style={{ margin: '0.3rem 0 0' }}>
                   {plan
                     ? `${formatMoney(plan.priceCents, plan.currency)} unlocks unlimited albums and unlimited photos per album — for example uploading more than ${plan.limits.freePhotosPerAlbum} photos in one album or keeping more than ${plan.limits.freeAlbums} albums.`
@@ -228,7 +225,7 @@ export default function AccountPage() {
                 </p>
               </div>
               <div className="row">
-                <button type="button" className="btn btn-primary" onClick={() => void upgrade()} disabled={busy}>
+                <button type="button" className="btn btn-accent" onClick={() => void upgrade()} disabled={busy}>
                   {busy ? 'Opening checkout…' : plan ? `Upgrade for ${formatMoney(plan.priceCents, plan.currency)}` : 'Upgrade to Premium'}
                 </button>
                 <span className="small muted">Sandbox checkout only — no real money is charged.</span>

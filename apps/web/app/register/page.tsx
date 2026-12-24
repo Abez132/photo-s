@@ -39,24 +39,28 @@ export default function RegisterPage() {
   return (
     <div className="auth-wrap">
       <aside className="auth-art">
-        <div className="eyebrow" style={{ color: '#d6b276' }}>
-          Aperture
-        </div>
         <div>
+          <div className="auth-eyebrow">Aperture</div>
           <h2>Create an album in under a minute.</h2>
           <p>
-            New accounts are created with the <strong>owner</strong> role: you can create albums,
-            upload photos and share them. Administrators can promote accounts later.
+            New accounts can create albums, upload photos and share them straight away.
+            Administrators can adjust account roles later.
           </p>
+          <ul className="auth-points">
+            <li>Free tier: 10 albums, 500 photos each</li>
+            <li>Custom purposes for any kind of album</li>
+            <li>Upgrade to Premium when you need more room</li>
+          </ul>
         </div>
-        <p className="small" style={{ color: '#9fb0ad' }}>
+        <p className="auth-note">
           Passwords need at least 8 characters with one letter and one digit.
         </p>
       </aside>
 
       <section className="auth-form-side">
         <div className="auth-card">
-          <h1 style={{ fontSize: '2rem' }}>Create your account</h1>
+          <div className="eyebrow">Get started</div>
+          <h1>Create your account</h1>
           <p>No card, no cost. This is a course project with synthetic data only.</p>
 
           {error ? <div className="alert alert-error" style={{ marginBottom: '1rem' }}>{error}</div> : null}

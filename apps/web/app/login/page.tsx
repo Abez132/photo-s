@@ -31,26 +31,29 @@ export default function LoginPage() {
   return (
     <div className="auth-wrap">
       <aside className="auth-art">
-        <div className="eyebrow" style={{ color: '#d6b276' }}>
-          Aperture
-        </div>
         <div>
+          <div className="auth-eyebrow">Aperture</div>
           <h2>Your albums, thumbnails and share links in one place.</h2>
           <p>
             Sign in to upload photos, create expiring share links and read the gallery report for your
             albums.
           </p>
+          <ul className="auth-points">
+            <li>Automatic thumbnails and medium previews</li>
+            <li>Expiring share links with QR codes</li>
+            <li>PDF and Excel reports by purpose and date</li>
+          </ul>
         </div>
-        <p className="small" style={{ color: '#9fb0ad' }}>
-          Demo accounts are seeded: <code style={{ background: 'rgba(255,255,255,0.1)', color: '#eef4f2' }}>meron@gallery.local</code>{' '}
-          / <code style={{ background: 'rgba(255,255,255,0.1)', color: '#eef4f2' }}>Password123!</code>
+        <p className="auth-note">
+          Demo account <code>meron@gallery.local</code> / <code>Password123!</code>
         </p>
       </aside>
 
       <section className="auth-form-side">
         <div className="auth-card">
-          <h1 style={{ fontSize: '2rem' }}>Welcome back</h1>
-          <p>Sign in with the e-mail you registered with.</p>
+          <div className="eyebrow">Welcome back</div>
+          <h1>Sign in</h1>
+          <p>Use the e-mail you registered with.</p>
 
           {error ? <div className="alert alert-error" style={{ marginBottom: '1rem' }}>{error}</div> : null}
 

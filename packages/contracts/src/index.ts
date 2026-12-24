@@ -31,7 +31,8 @@ export type AlbumPurpose =
   | 'WEDDING'
   | 'FRIENDS'
   | 'INDIVIDUAL'
-  | 'GROUP';
+  | 'GROUP'
+  | 'CUSTOM';
 
 export type AlbumVisibility = 'PUBLIC' | 'PRIVATE';
 
@@ -128,8 +129,9 @@ export interface AlbumDto {
   title: string;
   description: string | null;
   purpose: AlbumPurpose;
+  /** Owner-entered label when purpose is CUSTOM; otherwise null. */
+  customPurpose: string | null;
   visibility: AlbumVisibility;
-  tags: string[];
   ownerId: string;
   ownerName?: string;
   coverPhotoId: string | null;
@@ -169,17 +171,18 @@ export interface CreateAlbumInput {
   title: string;
   description?: string;
   purpose: AlbumPurpose;
+  /** Required when purpose is CUSTOM; trimmed, 2-40 characters. */
+  customPurpose?: string;
   visibility?: AlbumVisibility;
-  /** Free-form custom tags (max 10, 24 characters each). */
-  tags?: string[];
 }
 
 export interface UpdateAlbumInput {
   title?: string;
   description?: string | null;
   purpose?: AlbumPurpose;
+  /** Required while the resulting purpose is CUSTOM; null clears it when switching to a built-in purpose. */
+  customPurpose?: string | null;
   visibility?: AlbumVisibility;
-  tags?: string[];
 }
 
 export interface CreateShareLinkInput {
@@ -285,6 +288,8 @@ export interface AlbumReportRow {
   albumId: string;
   title: string;
   purpose: AlbumPurpose;
+  /** Distinct custom label for CUSTOM rows; null for built-in purposes. */
+  customPurpose: string | null;
   views: number;
   downloads: number;
   photos: number;
@@ -304,6 +309,8 @@ export interface GalleryReportDto {
   byAlbum: AlbumReportRow[];
   byPurpose: Array<{
     purpose: AlbumPurpose;
+    /** Distinct custom label when purpose is CUSTOM; otherwise null. */
+    customPurpose: string | null;
     views: number;
     downloads: number;
     photos: number;

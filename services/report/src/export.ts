@@ -97,7 +97,7 @@ export function renderPdf(report: GalleryReportDto, meta: ExportMeta): Promise<B
       }
       const cells = [
         row.title.length > 44 ? `${row.title.slice(0, 41)}...` : row.title,
-        row.purpose,
+        row.purpose === 'CUSTOM' ? (row.customPurpose ?? 'Custom') : row.purpose,
         String(row.views),
         String(row.downloads),
         String(row.photos),
@@ -187,7 +187,12 @@ export async function renderXlsx(report: GalleryReportDto, meta: ExportMeta): Pr
     { header: 'Storage (bytes)', key: 'storageBytes', width: 16 },
   ];
   albumSheet.getRow(1).eachCell((cell) => Object.assign(cell, headerStyle));
-  report.byAlbum.forEach((row) => albumSheet.addRow(row));
+  report.byAlbum.forEach((row) =>
+    albumSheet.addRow({
+      ...row,
+      purpose: row.purpose === 'CUSTOM' ? (row.customPurpose ?? 'Custom') : row.purpose,
+    }),
+  );
 
   const purposeSheet = workbook.addWorksheet('By purpose');
   purposeSheet.columns = [

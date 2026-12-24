@@ -71,7 +71,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [ALL, EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP]
+            enum: [ALL, EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP, CUSTOM]
         - name: albumId
           in: query
           schema: { type: string }
@@ -98,7 +98,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [ALL, EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP]
+            enum: [ALL, EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP, CUSTOM]
         - name: albumId
           in: query
           schema: { type: string }
@@ -140,11 +140,12 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [id, title, purpose]
+                      required: [id, title, purpose, customPurpose]
                       properties:
                         id: { type: string }
                         title: { type: string }
                         purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+                        customPurpose: { type: string, nullable: true }
         '401':
           $ref: '#/components/responses/Error'
 components:
@@ -173,7 +174,7 @@ components:
   schemas:
     AlbumPurpose:
       type: string
-      enum: [EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP]
+      enum: [EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP, CUSTOM]
     GalleryEventInput:
       type: object
       required: [albumId, type]
@@ -188,15 +189,16 @@ components:
         to: { type: string, format: date }
         purpose:
           type: string
-          enum: [ALL, EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP]
+          enum: [ALL, EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP, CUSTOM]
         albumId: { type: string }
     AlbumReportRow:
       type: object
-      required: [albumId, title, purpose, views, downloads, photos, storageBytes]
+      required: [albumId, title, purpose, customPurpose, views, downloads, photos, storageBytes]
       properties:
         albumId: { type: string }
         title: { type: string }
         purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+        customPurpose: { type: string, nullable: true }
         views: { type: integer, minimum: 0 }
         downloads: { type: integer, minimum: 0 }
         photos: { type: integer, minimum: 0 }
@@ -223,9 +225,10 @@ components:
           type: array
           items:
             type: object
-            required: [purpose, views, downloads, photos, storageBytes]
+            required: [purpose, customPurpose, views, downloads, photos, storageBytes]
             properties:
               purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+              customPurpose: { type: string, nullable: true }
               views: { type: integer, minimum: 0 }
               downloads: { type: integer, minimum: 0 }
               photos: { type: integer, minimum: 0 }

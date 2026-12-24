@@ -3,9 +3,9 @@ import type { PhotoSummaryDto, ReportFilter } from '@gallery/contracts';
 import { buildReport, formatBytes, type AlbumRef, type EventRow } from './report.js';
 
 const albums: AlbumRef[] = [
-  { id: 'a1', ownerId: 'u1', title: 'Graduation Expo', purpose: 'EXHIBITION' },
-  { id: 'a2', ownerId: 'u1', title: 'Selam & Dawit Wedding', purpose: 'WEDDING' },
-  { id: 'a3', ownerId: 'u2', title: 'Hikers Group', purpose: 'GROUP' },
+  { id: 'a1', ownerId: 'u1', title: 'Graduation Expo', purpose: 'EXHIBITION', customPurpose: null },
+  { id: 'a2', ownerId: 'u1', title: 'Selam & Dawit Wedding', purpose: 'WEDDING', customPurpose: null },
+  { id: 'a3', ownerId: 'u2', title: 'Hikers Group', purpose: 'GROUP', customPurpose: null },
 ];
 
 function summary(albumId: string, photoCount: number, storageBytes: number): PhotoSummaryDto {
@@ -52,7 +52,7 @@ describe('buildReport', () => {
   });
 
   it('sorts albums by total activity and keeps inactive albums at the bottom', () => {
-    const quiet: AlbumRef = { id: 'a4', ownerId: 'u2', title: 'Quiet Album', purpose: 'INDIVIDUAL' };
+    const quiet: AlbumRef = { id: 'a4', ownerId: 'u2', title: 'Quiet Album', purpose: 'INDIVIDUAL', customPurpose: null };
     const report = buildReport([...albums, quiet], events, summaries, {});
     expect(report.byAlbum.map((row) => row.albumId)).toEqual(['a1', 'a3', 'a2', 'a4']);
     expect(report.byAlbum.find((row) => row.albumId === 'a4')).toMatchObject({
@@ -74,7 +74,7 @@ describe('buildReport', () => {
       storageBytes: 500_000,
     });
     expect(report.byPurpose).toEqual([
-      { purpose: 'WEDDING', views: 1, downloads: 0, photos: 2, storageBytes: 500_000 },
+      { purpose: 'WEDDING', customPurpose: null, views: 1, downloads: 0, photos: 2, storageBytes: 500_000 },
     ]);
     expect(report.filter).toEqual(filter);
   });
@@ -121,9 +121,33 @@ describe('buildReport', () => {
   it('groups by purpose and sorts the purpose rows by views', () => {
     const report = buildReport(albums, events, summaries, {});
     expect(report.byPurpose).toEqual([
-      { purpose: 'EXHIBITION', views: 2, downloads: 1, photos: 4, storageBytes: 1_000_000 },
-      { purpose: 'GROUP', views: 1, downloads: 2, photos: 10, storageBytes: 3_000_000 },
-      { purpose: 'WEDDING', views: 1, downloads: 0, photos: 2, storageBytes: 500_000 },
+      { purpose: 'EXHIBITION', customPurpose: null, views: 2, downloads: 1, photos: 4, storageBytes: 1_000_000 },
+      { purpose: 'GROUP', customPurpose: null, views: 1, downloads: 2, photos: 10, storageBytes: 3_000_000 },
+      { purpose: 'WEDDING', customPurpose: null, views: 1, downloads: 0, photos: 2, storageBytes: 500_000 },
+    ]);
+  });
+
+  it('gives every CUSTOM label its own purpose row', () => {
+    const customAlbums: AlbumRef[] = [
+      { id: 'c1', ownerId: 'u1', title: 'Market Day', purpose: 'CUSTOM', customPurpose: 'Market Day' },
+      { id: 'c2', ownerId: 'u1', title: 'Recital', purpose: 'CUSTOM', customPurpose: 'Recital' },
+      { id: 'c3', ownerId: 'u2', title: 'Unlabelled', purpose: 'CUSTOM', customPurpose: null },
+    ];
+    const customSummaries = new Map<string, PhotoSummaryDto>([
+      ['c1', summary('c1', 1, 100)],
+      ['c2', summary('c2', 1, 100)],
+      ['c3', summary('c3', 1, 100)],
+    ]);
+    const customEvents: EventRow[] = [
+      { albumId: 'c1', type: 'VIEW', occurredAt: new Date('2026-12-01T10:00:00Z') },
+      { albumId: 'c2', type: 'VIEW', occurredAt: new Date('2026-12-02T10:00:00Z') },
+    ];
+    const report = buildReport(customAlbums, customEvents, customSummaries, {});
+    expect(report.byAlbum.map((row) => row.customPurpose)).toEqual(['Market Day', 'Recital', null]);
+    expect(report.byPurpose).toEqual([
+      { purpose: 'CUSTOM', customPurpose: 'Market Day', views: 1, downloads: 0, photos: 1, storageBytes: 100 },
+      { purpose: 'CUSTOM', customPurpose: 'Recital', views: 1, downloads: 0, photos: 1, storageBytes: 100 },
+      { purpose: 'CUSTOM', customPurpose: null, views: 0, downloads: 0, photos: 1, storageBytes: 100 },
     ]);
   });
 

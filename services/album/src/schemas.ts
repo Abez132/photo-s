@@ -6,52 +6,69 @@ export const albumPurposeSchema = z.enum([
   'FRIENDS',
   'INDIVIDUAL',
   'GROUP',
+  'CUSTOM',
 ]);
 
 export const visibilitySchema = z.enum(['PUBLIC', 'PRIVATE']);
 
-export const MAX_ALBUM_TAGS = 10;
-export const MAX_TAG_LENGTH = 24;
+export const MAX_CUSTOM_PURPOSE_LENGTH = 40;
 
-export const albumTagSchema = z
+export const customPurposeSchema = z
   .string()
   .trim()
-  .min(1, 'A tag cannot be empty')
-  .max(MAX_TAG_LENGTH, `A tag can have at most ${MAX_TAG_LENGTH} characters`);
+  .min(2, 'Custom purpose must be at least 2 characters')
+  .max(MAX_CUSTOM_PURPOSE_LENGTH, `Custom purpose can have at most ${MAX_CUSTOM_PURPOSE_LENGTH} characters`);
 
-/** Trims, drops empty entries, removes case-insensitive duplicates and preserves order. */
-export const albumTagsSchema = z
-  .array(albumTagSchema)
-  .max(MAX_ALBUM_TAGS, `An album can have at most ${MAX_ALBUM_TAGS} tags`)
-  .transform((tags) => {
-    const seen = new Set<string>();
-    const unique: string[] = [];
-    for (const tag of tags) {
-      const key = tag.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      unique.push(tag);
+export const createAlbumSchema = z
+  .object({
+    title: z.string().trim().min(3, 'Title must be at least 3 characters').max(120),
+    description: z.string().trim().max(2000).optional(),
+    purpose: albumPurposeSchema,
+    customPurpose: customPurposeSchema.optional(),
+    visibility: visibilitySchema.optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.purpose === 'CUSTOM' && !value.customPurpose) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['customPurpose'],
+        message: 'Custom purpose is required when purpose is CUSTOM',
+      });
     }
-    return unique;
+    if (value.purpose !== 'CUSTOM' && value.customPurpose !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['customPurpose'],
+        message: 'Custom purpose is only allowed when purpose is CUSTOM',
+      });
+    }
   });
-
-export const createAlbumSchema = z.object({
-  title: z.string().trim().min(3, 'Title must be at least 3 characters').max(120),
-  description: z.string().trim().max(2000).optional(),
-  purpose: albumPurposeSchema,
-  visibility: visibilitySchema.optional(),
-  tags: albumTagsSchema.optional(),
-});
 
 export const updateAlbumSchema = z
   .object({
     title: z.string().trim().min(3).max(120).optional(),
     description: z.string().trim().max(2000).nullable().optional(),
     purpose: albumPurposeSchema.optional(),
+    customPurpose: customPurposeSchema.nullable().optional(),
     visibility: visibilitySchema.optional(),
-    tags: albumTagsSchema.optional(),
   })
-  .refine((value) => Object.keys(value).length > 0, { message: 'Nothing to update' });
+  .refine((value) => Object.keys(value).length > 0, { message: 'Nothing to update' })
+  .superRefine((value, ctx) => {
+    if (value.purpose === 'CUSTOM' && value.customPurpose === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['customPurpose'],
+        message: 'Custom purpose is required when purpose is CUSTOM',
+      });
+    }
+    if (value.purpose !== undefined && value.purpose !== 'CUSTOM' && value.customPurpose != null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['customPurpose'],
+        message: 'Custom purpose is only allowed when purpose is CUSTOM',
+      });
+    }
+  });
 
 export const setCoverSchema = z.object({
   photoId: z.string().min(1).nullable(),

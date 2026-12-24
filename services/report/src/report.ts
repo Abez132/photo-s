@@ -12,6 +12,7 @@ export interface AlbumRef {
   ownerId: string;
   title: string;
   purpose: AlbumPurpose;
+  customPurpose: string | null;
 }
 
 export interface EventRow {
@@ -66,6 +67,7 @@ export function buildReport(
         albumId: album.id,
         title: album.title,
         purpose: album.purpose,
+        customPurpose: album.customPurpose,
         views: bucket.views,
         downloads: bucket.downloads,
         photos: summary?.photoCount ?? 0,
@@ -74,10 +76,23 @@ export function buildReport(
     })
     .sort((a, b) => b.views + b.downloads - (a.views + a.downloads));
 
-  const purposeMap = new Map<AlbumPurpose, { views: number; downloads: number; photos: number; storageBytes: number }>();
+  type PurposeTotals = {
+    purpose: AlbumPurpose;
+    customPurpose: string | null;
+    views: number;
+    downloads: number;
+    photos: number;
+    storageBytes: number;
+  };
+  const purposeMap = new Map<string, PurposeTotals>();
   for (const row of byAlbum) {
-    const current = purposeMap.get(row.purpose) ?? { views: 0, downloads: 0, photos: 0, storageBytes: 0 };
-    purposeMap.set(row.purpose, {
+    // Built-in purposes group together; each distinct custom label gets its own row.
+    const key = row.purpose === 'CUSTOM' ? `CUSTOM:${row.customPurpose ?? ''}` : row.purpose;
+    const current =
+      purposeMap.get(key) ??
+      { purpose: row.purpose, customPurpose: row.customPurpose, views: 0, downloads: 0, photos: 0, storageBytes: 0 };
+    purposeMap.set(key, {
+      ...current,
       views: current.views + row.views,
       downloads: current.downloads + row.downloads,
       photos: current.photos + row.photos,
@@ -105,9 +120,7 @@ export function buildReport(
       storageBytes: byAlbum.reduce((sum, row) => sum + row.storageBytes, 0),
     },
     byAlbum,
-    byPurpose: [...purposeMap.entries()]
-      .map(([purpose, values]) => ({ purpose, ...values }))
-      .sort((a, b) => b.views - a.views),
+    byPurpose: [...purposeMap.values()].sort((a, b) => b.views - a.views),
     byDay: [...dayMap.entries()]
       .map(([day, values]) => ({ day, ...values }))
       .sort((a, b) => a.day.localeCompare(b.day)),

@@ -285,8 +285,8 @@ export const definition: ServiceDefinition = {
             title: body.title,
             description: body.description ?? null,
             purpose: body.purpose,
+            customPurpose: body.purpose === 'CUSTOM' ? (body.customPurpose ?? null) : null,
             visibility: body.visibility ?? 'PRIVATE',
-            tags: body.tags ?? [],
             ownerId: req.user!.sub,
           },
         });
@@ -455,14 +455,26 @@ export const definition: ServiceDefinition = {
       asyncHandler(async (req, res) => {
         const album = await loadAlbumFor(req.params.id, req.user!, 'write');
         const body = updateAlbumSchema.parse(req.body);
+        const nextPurpose = body.purpose ?? album.purpose;
+        let nextCustomPurpose: string | null;
+        if (nextPurpose === 'CUSTOM') {
+          const candidate = body.customPurpose === undefined ? album.customPurpose : body.customPurpose;
+          if (!candidate) throw badRequest('Custom purpose is required when purpose is CUSTOM');
+          nextCustomPurpose = candidate;
+        } else {
+          if (body.purpose === undefined && body.customPurpose) {
+            throw badRequest('Custom purpose is only allowed when purpose is CUSTOM');
+          }
+          nextCustomPurpose = null;
+        }
         const updated = await prisma.album.update({
           where: { id: album.id },
           data: {
             ...(body.title === undefined ? {} : { title: body.title }),
             ...(body.description === undefined ? {} : { description: body.description }),
             ...(body.purpose === undefined ? {} : { purpose: body.purpose }),
+            customPurpose: nextCustomPurpose,
             ...(body.visibility === undefined ? {} : { visibility: body.visibility }),
-            ...(body.tags === undefined ? {} : { tags: body.tags }),
           },
         });
         const summaries = await photoSummaries([updated.id], false);
@@ -765,7 +777,14 @@ export const definition: ServiceDefinition = {
           .filter(Boolean);
         const albums = await prisma.album.findMany({
           where: ids.length > 0 ? { id: { in: ids } } : {},
-          select: { id: true, ownerId: true, title: true, purpose: true, visibility: true },
+          select: {
+            id: true,
+            ownerId: true,
+            title: true,
+            purpose: true,
+            customPurpose: true,
+            visibility: true,
+          },
         });
         res.json(albums);
       }),
@@ -783,6 +802,7 @@ export const definition: ServiceDefinition = {
           ownerId: album.ownerId,
           title: album.title,
           purpose: album.purpose,
+          customPurpose: album.customPurpose,
           visibility: album.visibility,
           ownerTier: owner?.tier ?? 'FREE',
         });

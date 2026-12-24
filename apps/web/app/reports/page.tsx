@@ -9,10 +9,10 @@ import { api, downloadFile } from '@/lib/api';
 import { formatBytes, formatDateTime, purposeLabel } from '@/lib/format';
 
 interface ReportOptions {
-  albums: Array<{ id: string; title: string; purpose: AlbumPurpose }>;
+  albums: Array<{ id: string; title: string; purpose: AlbumPurpose; customPurpose: string | null }>;
 }
 
-const PURPOSES: Array<AlbumPurpose | 'ALL'> = ['ALL', 'EXHIBITION', 'WEDDING', 'FRIENDS', 'INDIVIDUAL', 'GROUP'];
+const PURPOSES: Array<AlbumPurpose | 'ALL'> = ['ALL', 'EXHIBITION', 'WEDDING', 'FRIENDS', 'INDIVIDUAL', 'GROUP', 'CUSTOM'];
 
 interface Filters {
   from: string;
@@ -282,8 +282,8 @@ export default function ReportsPage() {
                     const views = Math.round((row.views / maxViews) * 100);
                     const downloads = Math.round((row.downloads / maxViews) * 100);
                     return (
-                      <div key={row.purpose} className="bar-row">
-                        <span className="bar-label">{purposeLabel(row.purpose)}</span>
+                      <div key={`${row.purpose}:${row.customPurpose ?? ''}`} className="bar-row">
+                        <span className="bar-label">{purposeLabel(row.purpose, row.customPurpose)}</span>
                         <span className="stack-sm" style={{ gap: 3 }}>
                           <span className="bar-track">
                             <span className="bar-fill" style={{ width: `${views}%` }} />
@@ -361,7 +361,7 @@ export default function ReportsPage() {
                       <td>
                         <Link href={`/albums/${row.albumId}`}>{row.title}</Link>
                       </td>
-                      <td className="small muted">{purposeLabel(row.purpose)}</td>
+                      <td className="small muted">{purposeLabel(row.purpose, row.customPurpose)}</td>
                       <td className="num">{row.photos}</td>
                       <td className="num">{row.views}</td>
                       <td className="num">{row.downloads}</td>

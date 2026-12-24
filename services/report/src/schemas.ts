@@ -10,7 +10,7 @@ export const reportFilterSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'to must be YYYY-MM-DD')
     .optional(),
   purpose: z
-    .enum(['ALL', 'EXHIBITION', 'WEDDING', 'FRIENDS', 'INDIVIDUAL', 'GROUP'])
+    .enum(['ALL', 'EXHIBITION', 'WEDDING', 'FRIENDS', 'INDIVIDUAL', 'GROUP', 'CUSTOM'])
     .optional(),
   albumId: z.string().min(1).optional(),
 });

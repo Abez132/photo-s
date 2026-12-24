@@ -41,6 +41,7 @@ enum AlbumPurpose {
   FRIENDS
   INDIVIDUAL
   GROUP
+  CUSTOM
 }
 
 enum AlbumVisibility {
@@ -89,10 +90,10 @@ model Album {
   id           String          @id @default(cuid())
   title        String
   description  String?
-  purpose      AlbumPurpose
-  visibility   AlbumVisibility @default(PRIVATE)
-  tags         String[]        @default([])
-  ownerId      String
+  purpose       AlbumPurpose
+  customPurpose String?
+  visibility    AlbumVisibility @default(PRIVATE)
+  ownerId       String
   coverPhotoId String?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt

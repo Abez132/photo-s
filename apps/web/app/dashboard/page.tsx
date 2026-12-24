@@ -10,7 +10,7 @@ import { InvitationEntry } from '@/components/InvitationEntry';
 import { api } from '@/lib/api';
 import { PURPOSE_LABELS } from '@/lib/format';
 
-const PURPOSES: Array<AlbumPurpose | 'ALL'> = ['ALL', 'EXHIBITION', 'WEDDING', 'FRIENDS', 'INDIVIDUAL', 'GROUP'];
+const PURPOSES: Array<AlbumPurpose | 'ALL'> = ['ALL', 'EXHIBITION', 'WEDDING', 'FRIENDS', 'INDIVIDUAL', 'GROUP', 'CUSTOM'];
 
 export default function DashboardPage() {
   const router = useRouter();

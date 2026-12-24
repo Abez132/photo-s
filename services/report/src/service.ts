@@ -145,7 +145,9 @@ export const definition: ServiceDefinition = {
       requireAuth(),
       asyncHandler(async (req, res) => {
         const albums = await ownedAlbums(req.user!);
-        res.json({ albums: albums.map(({ id, title, purpose }) => ({ id, title, purpose })) });
+        res.json({
+          albums: albums.map(({ id, title, purpose, customPurpose }) => ({ id, title, purpose, customPurpose })),
+        });
       }),
     );
   },

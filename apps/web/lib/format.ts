@@ -50,9 +50,11 @@ export const PURPOSE_LABELS: Record<string, string> = {
   FRIENDS: 'Friends',
   INDIVIDUAL: 'Individual',
   GROUP: 'Group',
+  CUSTOM: 'Custom',
 };
 
-export function purposeLabel(purpose: string): string {
+export function purposeLabel(purpose: string, customPurpose?: string | null): string {
+  if (purpose === 'CUSTOM' && customPurpose?.trim()) return customPurpose.trim();
   return PURPOSE_LABELS[purpose] ?? purpose;
 }
 

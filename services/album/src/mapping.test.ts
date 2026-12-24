@@ -10,8 +10,8 @@ function album(overrides: Partial<Album> = {}): Album {
     title: 'Expo',
     description: null,
     purpose: 'EXHIBITION',
+    customPurpose: null,
     visibility: 'PRIVATE',
-    tags: [],
     ownerId: 'u1',
     coverPhotoId: null,
     createdAt: new Date('2026-12-01T08:00:00Z'),
@@ -111,31 +111,40 @@ describe('toAlbumDto', () => {
     expect(dto.shareLinks![1]!.state).toBe('REVOKED');
   });
 
-  it('maps the album custom tags', () => {
-    const dto = toAlbumDto(album({ tags: ['Wedding', 'Outdoor'] }), summary);
-    expect(dto.tags).toEqual(['Wedding', 'Outdoor']);
+  it('exposes the custom label only for CUSTOM albums', () => {
+    const custom = toAlbumDto(album({ purpose: 'CUSTOM', customPurpose: 'Graduation Ceremony' }), summary);
+    expect(custom.purpose).toBe('CUSTOM');
+    expect(custom.customPurpose).toBe('Graduation Ceremony');
+
+    const builtIn = toAlbumDto(album(), summary);
+    expect(builtIn.customPurpose).toBeNull();
   });
 });
 
-describe('album tags validation', () => {
-  it('trims tags and removes case-insensitive duplicates in order', () => {
+describe('album custom purpose validation', () => {
+  it('requires a trimmed custom label when the purpose is CUSTOM', () => {
     const parsed = createAlbumSchema.parse({
-      title: 'Tagged album',
-      purpose: 'GROUP',
-      tags: ['  Friends ', 'friends', 'Outdoor', 'OUTDOOR', 'Graduation'],
+      title: 'Custom album',
+      purpose: 'CUSTOM',
+      customPurpose: '  Graduation Ceremony ',
     });
-    expect(parsed.tags).toEqual(['Friends', 'Outdoor', 'Graduation']);
+    expect(parsed.purpose).toBe('CUSTOM');
+    expect(parsed.customPurpose).toBe('Graduation Ceremony');
   });
 
-  it('allows an empty tag list and omitting tags', () => {
-    expect(updateAlbumSchema.parse({ tags: [] }).tags).toEqual([]);
-    expect(createAlbumSchema.parse({ title: 'Plain album', purpose: 'GROUP' }).tags).toBeUndefined();
+  it('rejects CUSTOM without a label, short or overlong labels, and labels on built-in purposes', () => {
+    expect(createAlbumSchema.safeParse({ title: 'No label', purpose: 'CUSTOM' }).success).toBe(false);
+    expect(createAlbumSchema.safeParse({ title: 'Too short', purpose: 'CUSTOM', customPurpose: 'x' }).success).toBe(false);
+    expect(
+      createAlbumSchema.safeParse({ title: 'Too long', purpose: 'CUSTOM', customPurpose: 'x'.repeat(41) }).success,
+    ).toBe(false);
+    expect(createAlbumSchema.safeParse({ title: 'Mismatch', purpose: 'GROUP', customPurpose: 'Label' }).success).toBe(false);
+    expect(createAlbumSchema.parse({ title: 'Plain album', purpose: 'GROUP' }).customPurpose).toBeUndefined();
   });
 
-  it('rejects empty tags, overlong tags and more than 10 tags', () => {
-    expect(createAlbumSchema.safeParse({ title: 'Bad tag', purpose: 'GROUP', tags: ['  '] }).success).toBe(false);
-    expect(createAlbumSchema.safeParse({ title: 'Long tag', purpose: 'GROUP', tags: ['x'.repeat(25)] }).success).toBe(false);
-    const tooMany = Array.from({ length: 11 }, (_, index) => `tag-${index}`);
-    expect(updateAlbumSchema.safeParse({ tags: tooMany }).success).toBe(false);
+  it('keeps a custom label valid across updates and clears it when switching to a built-in purpose', () => {
+    expect(updateAlbumSchema.parse({ purpose: 'CUSTOM', customPurpose: ' Graduation ' }).customPurpose).toBe('Graduation');
+    expect(updateAlbumSchema.safeParse({ purpose: 'CUSTOM', customPurpose: null }).success).toBe(false);
+    expect(updateAlbumSchema.parse({ customPurpose: null }).customPurpose).toBeNull();
   });
 });

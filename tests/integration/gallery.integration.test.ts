@@ -123,20 +123,57 @@ describe('Photo Gallery System end-to-end contracts', () => {
         description: 'Synthetic album created by the contract test',
         purpose: 'EXHIBITION',
         visibility: 'PRIVATE',
-        tags: ['  Exhibition ', 'exhibition', 'Addis'],
       },
     });
     expect(created.status).toBe(201);
     album = created.body;
     expect(album.ownerId).toBe(owner.user.id);
     expect(album.purpose).toBe('EXHIBITION');
-    expect(album.tags).toEqual(['Exhibition', 'Addis']);
+    expect(album.customPurpose).toBeNull();
     expect(album.photoCount).toBe(0);
 
     const list = await call<AlbumDto[]>('album', 'GET', '/albums', { token: owner.token });
     expect(list.status).toBe(200);
     expect(list.body.map((entry) => entry.id)).toContain(album.id);
     expect(list.body.some((entry) => entry.title === `Integration Exhibition ${run}`)).toBe(true);
+  });
+
+  it('creates an album with a CUSTOM purpose and validates the custom label', async () => {
+    const missingLabel = await call('album', 'POST', '/albums', {
+      token: owner.token,
+      body: { title: `Custom missing ${run}`, purpose: 'CUSTOM' },
+    });
+    expect(missingLabel.status).toBe(422);
+
+    const labelOnBuiltIn = await call('album', 'POST', '/albums', {
+      token: owner.token,
+      body: { title: `Custom mismatch ${run}`, purpose: 'WEDDING', customPurpose: 'Ceremony' },
+    });
+    expect(labelOnBuiltIn.status).toBe(422);
+
+    const created = await call<AlbumDto>('album', 'POST', '/albums', {
+      token: owner.token,
+      body: {
+        title: `Integration Custom ${run}`,
+        purpose: 'CUSTOM',
+        customPurpose: `  Graduation ${run} `,
+        visibility: 'PRIVATE',
+      },
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.purpose).toBe('CUSTOM');
+    expect(created.body.customPurpose).toBe(`Graduation ${run}`);
+
+    const detail = await call<AlbumDetailDto>('album', 'GET', `/albums/${created.body.id}`, {
+      token: owner.token,
+    });
+    expect(detail.status).toBe(200);
+    expect(detail.body.album.customPurpose).toBe(`Graduation ${run}`);
+
+    const removed = await call('album', 'DELETE', `/albums/${created.body.id}`, {
+      token: owner.token,
+    });
+    expect(removed.status).toBe(204);
   });
 
   it('uploads synthetic photos and lets the worker generate WebP variants', async () => {
@@ -703,11 +740,11 @@ describe('Photo Gallery System end-to-end contracts', () => {
 
     const updated = await call<AlbumDto>('album', 'PATCH', `/albums/${album.id}`, {
       token: owner.token,
-      body: { visibility: 'PUBLIC', tags: ['Featured', 'Street', 'featured'] },
+      body: { visibility: 'PUBLIC' },
     });
     expect(updated.status).toBe(200);
     expect(updated.body.visibility).toBe('PUBLIC');
-    expect(updated.body.tags).toEqual(['Featured', 'Street']);
+    expect(updated.body.customPurpose).toBeNull();
 
     const publicDetail = await call('album', 'GET', `/public/albums/${album.id}`);
     expect(publicDetail.status).toBe(200);

@@ -631,7 +631,7 @@ components:
   schemas:
     AlbumPurpose:
       type: string
-      enum: [EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP]
+      enum: [EXHIBITION, WEDDING, FRIENDS, INDIVIDUAL, GROUP, CUSTOM]
     AlbumVisibility:
       type: string
       enum: [PUBLIC, PRIVATE]
@@ -642,12 +642,12 @@ components:
         title: { type: string, minLength: 3, maxLength: 120 }
         description: { type: string, maxLength: 2000 }
         purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+        customPurpose:
+          type: string
+          minLength: 2
+          maxLength: 40
+          description: Required when purpose is CUSTOM; trimmed by the server. Not allowed with built-in purposes.
         visibility: { $ref: '#/components/schemas/AlbumVisibility' }
-        tags:
-          type: array
-          maxItems: 10
-          description: Free-form custom tags; trimmed, de-duplicated case-insensitively, max 24 characters each
-          items: { type: string, minLength: 1, maxLength: 24 }
     UpdateAlbumInput:
       type: object
       minProperties: 1
@@ -655,12 +655,13 @@ components:
         title: { type: string, minLength: 3, maxLength: 120 }
         description: { type: string, maxLength: 2000, nullable: true }
         purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+        customPurpose:
+          type: string
+          minLength: 2
+          maxLength: 40
+          nullable: true
+          description: Custom purpose label. Required while the resulting purpose is CUSTOM; null clears it when switching to a built-in purpose.
         visibility: { $ref: '#/components/schemas/AlbumVisibility' }
-        tags:
-          type: array
-          maxItems: 10
-          description: Replaces the album's custom tags
-          items: { type: string, minLength: 1, maxLength: 24 }
     CreateShareLinkInput:
       type: object
       properties:
@@ -699,16 +700,14 @@ components:
         createdAt: { type: string, format: date-time }
     AlbumDto:
       type: object
-      required: [id, title, purpose, visibility, tags, ownerId, coverPhotoId, photoCount, createdAt, updatedAt]
+      required: [id, title, purpose, customPurpose, visibility, ownerId, coverPhotoId, photoCount, createdAt, updatedAt]
       properties:
         id: { type: string }
         title: { type: string }
         description: { type: string, nullable: true }
         purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+        customPurpose: { type: string, nullable: true }
         visibility: { $ref: '#/components/schemas/AlbumVisibility' }
-        tags:
-          type: array
-          items: { type: string }
         ownerId: { type: string }
         ownerName: { type: string }
         coverPhotoId: { type: string, nullable: true }
@@ -781,12 +780,13 @@ components:
             qrUrl: { type: string, format: uri }
     AlbumOwnership:
       type: object
-      required: [id, ownerId, title, purpose, visibility]
+      required: [id, ownerId, title, purpose, customPurpose, visibility]
       properties:
         id: { type: string }
         ownerId: { type: string }
         title: { type: string }
         purpose: { $ref: '#/components/schemas/AlbumPurpose' }
+        customPurpose: { type: string, nullable: true }
         visibility: { $ref: '#/components/schemas/AlbumVisibility' }
     InternalAlbum:
       allOf:

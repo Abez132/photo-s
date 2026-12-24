@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import type { AlbumDto, AlbumPurpose, AlbumVisibility } from '@gallery/contracts';
 import { useAuth } from '@/components/AuthProvider';
-import { TagEditor } from '@/components/TagEditor';
 import { ApiError, api } from '@/lib/api';
 import { useEffect } from 'react';
 
@@ -15,6 +14,7 @@ const PURPOSE_OPTIONS: Array<{ value: AlbumPurpose; title: string; hint: string 
   { value: 'FRIENDS', title: 'Friends', hint: 'Shared memories between friends' },
   { value: 'INDIVIDUAL', title: 'Individual', hint: 'Portraits of one person' },
   { value: 'GROUP', title: 'Group', hint: 'Team, class or family group photos' },
+  { value: 'CUSTOM', title: 'Custom', hint: 'Name your own purpose for this album' },
 ];
 
 export default function NewAlbumPage() {
@@ -23,7 +23,7 @@ export default function NewAlbumPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [purpose, setPurpose] = useState<AlbumPurpose>('EXHIBITION');
-  const [tags, setTags] = useState<string[]>([]);
+  const [customPurpose, setCustomPurpose] = useState('');
   const [visibility, setVisibility] = useState<AlbumVisibility>('PRIVATE');
   const [error, setError] = useState<string | null>(null);
   const [needsUpgrade, setNeedsUpgrade] = useState(false);
@@ -37,11 +37,21 @@ export default function NewAlbumPage() {
     event.preventDefault();
     setError(null);
     setNeedsUpgrade(false);
+    if (purpose === 'CUSTOM' && customPurpose.trim().length < 2) {
+      setError('Enter a custom purpose of at least 2 characters.');
+      return;
+    }
     setBusy(true);
     try {
       const album = await api<AlbumDto>('album', '/albums', {
         method: 'POST',
-        body: { title, description: description || undefined, purpose, visibility, tags },
+        body: {
+          title,
+          description: description || undefined,
+          purpose,
+          ...(purpose === 'CUSTOM' ? { customPurpose: customPurpose.trim() } : {}),
+          visibility,
+        },
       });
       router.push(`/albums/${album.id}`);
     } catch (err) {
@@ -103,7 +113,6 @@ export default function NewAlbumPage() {
               placeholder="What is this collection about?"
             />
           </div>
-          <TagEditor id="album-tags" tags={tags} onChange={setTags} disabled={busy} />
         </div>
 
         <div className="card">
@@ -117,6 +126,7 @@ export default function NewAlbumPage() {
                 type="button"
                 onClick={() => setPurpose(option.value)}
                 className="panel"
+                aria-pressed={purpose === option.value}
                 style={{
                   textAlign: 'left',
                   cursor: 'pointer',
@@ -129,6 +139,26 @@ export default function NewAlbumPage() {
               </button>
             ))}
           </div>
+          {purpose === 'CUSTOM' ? (
+            <div className="field" style={{ marginTop: '0.9rem' }}>
+              <label className="label" htmlFor="custom-purpose">
+                Custom purpose
+              </label>
+              <input
+                id="custom-purpose"
+                className="input"
+                required
+                minLength={2}
+                maxLength={40}
+                value={customPurpose}
+                onChange={(event) => setCustomPurpose(event.target.value)}
+                placeholder="e.g. Graduation Ceremony"
+              />
+              <div className="small muted">
+                This becomes the album&apos;s purpose on cards and in reports (2-40 characters).
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <div className="card">
